@@ -40,12 +40,19 @@
       (function() {
         try {
           var t = localStorage.getItem('theme');
-          if (t === 'light') {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.backgroundColor = '#f8fafc';
-          } else {
+          var isDark =
+            t === 'dark'
+              ? true
+              : t === 'light'
+                ? false
+                : window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (isDark) {
             document.documentElement.classList.add('dark');
             document.documentElement.style.backgroundColor = '#030407';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.backgroundColor = '#f8fafc';
           }
         } catch(e) {}
       })();

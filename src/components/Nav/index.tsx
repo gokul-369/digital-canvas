@@ -11,6 +11,7 @@ import {
   HiOutlineRocketLaunch,
   HiOutlineXMark,
   HiOutlineBars2,
+  HiOutlineComputerDesktop,
 } from "react-icons/hi2";
 import { IoCameraOutline, IoBookOutline } from "react-icons/io5";
 import { useMotionValueEvent, useScroll, motion } from "motion/react";
@@ -28,7 +29,17 @@ const MOBILE_ICONS: Record<string, ComponentType<{ className?: string }>> = {
 };
 
 function Nav() {
-  const { toggleTheme, theme: themeName, themeClassSet: theme } = useTheme();
+  const {
+    toggleTheme,
+    themeMode,
+    themeClassSet: theme,
+  } = useTheme();
+  const themeTitle =
+    themeMode === "system"
+      ? "Theme: System (Auto)"
+      : themeMode === "light"
+        ? "Theme: Light"
+        : "Theme: Dark";
   const { isMobileDockOpen, setIsMobileDockOpen } = useAppContext();
   const { scrollY } = useScroll();
   const [visible, setVisible] = useState(true);
@@ -102,10 +113,15 @@ function Nav() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle color theme"
+            title={themeTitle}
+            aria-label={themeTitle}
             className="p-1 rounded-full hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
           >
-            {themeName === "dark" ? (
+            {themeMode === "system" ? (
+              <HiOutlineComputerDesktop
+                className={`${theme.textPrimary} font-bold transition-transform duration-300 ease-in-out text-sm`}
+              />
+            ) : themeMode === "dark" ? (
               <GoSun
                 className={`${theme.textPrimary} font-bold transition-transform duration-300 ease-in-out hover:rotate-90 text-sm`}
               />
@@ -179,10 +195,13 @@ function Nav() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle color theme"
+                title={themeTitle}
+                aria-label={themeTitle}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 dark:text-slate-300 hover:text-indigo-500 dark:hover:text-white active:scale-90 transition-all cursor-pointer"
               >
-                {themeName === "dark" ? (
+                {themeMode === "system" ? (
+                  <HiOutlineComputerDesktop className="w-[18px] h-[18px]" />
+                ) : themeMode === "dark" ? (
                   <GoSun className="w-[18px] h-[18px]" />
                 ) : (
                   <PiMoonStarsLight className="w-[18px] h-[18px]" />

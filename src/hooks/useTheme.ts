@@ -1,9 +1,12 @@
 import { useAppContext } from "../context/AppContext";
 
 function useTheme() {
-  const { theme, themeClassSet, toggleTheme } = useAppContext();
+  const { theme, themeMode, setThemeMode, themeClassSet, toggleTheme } =
+    useAppContext();
   return {
     theme,
+    themeMode,
+    setThemeMode,
     themeClassSet,
     toggleTheme,
   };

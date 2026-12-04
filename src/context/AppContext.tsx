@@ -3,9 +3,12 @@ import type { ThemeClassSet } from "../types";
 import { themeFactory } from "../utils/styleFactory";
 
 type Theme = "light" | "dark";
+export type ThemeMode = "system" | "light" | "dark";
 
 interface AppContextValue {
   theme: Theme;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
   themeClassSet: ThemeClassSet;
 
@@ -19,34 +22,66 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
+function getSystemTheme(): Theme {
+  if (typeof window !== "undefined" && window.matchMedia) {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  return "dark";
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("theme");
       if (saved === "light" || saved === "dark") return saved;
     }
-    return "dark";
+    return "system";
   });
+  const [systemTheme, setSystemTheme] = useState<Theme>(getSystemTheme);
   const [isCollaborateOpen, setIsCollaborateOpen] = useState(false);
   const [isMobileDockOpen, setIsMobileDockOpen] = useState(true);
+
+  const theme: Theme = themeMode === "system" ? systemTheme : themeMode;
+
+  // Follow OS/system theme changes live
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => {
+      setSystemTheme(e.matches ? "dark" : "light");
+    };
+    setSystemTheme(mq.matches ? "dark" : "light");
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const isDark = theme === "dark";
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.style.backgroundColor = isDark ? "#030407" : "#f8fafc";
     try {
-      localStorage.setItem("theme", theme);
+      if (themeMode === "system") {
+        localStorage.removeItem("theme");
+      } else {
+        localStorage.setItem("theme", themeMode);
+      }
     } catch {}
-  }, [theme]);
+  }, [theme, themeMode]);
 
   function toggleTheme() {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+    setThemeMode((prev) =>
+      prev === "system" ? "light" : prev === "light" ? "dark" : "system",
+    );
   }
 
   return (
     <AppContext.Provider
       value={{
         theme,
+        themeMode,
+        setThemeMode,
         toggleTheme,
         themeClassSet: themeFactory(theme),
         isCollaborateOpen,
