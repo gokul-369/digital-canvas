@@ -34,8 +34,11 @@ function getSystemTheme(): Theme {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window !== "undefined") {
+      const userSelected = localStorage.getItem("theme_user_selected") === "1";
       const saved = localStorage.getItem("theme");
-      if (saved === "light" || saved === "dark") return saved;
+      if (userSelected && (saved === "light" || saved === "dark")) {
+        return saved;
+      }
     }
     return "system";
   });
@@ -71,6 +74,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [theme, themeMode]);
 
   function toggleTheme() {
+    try {
+      localStorage.setItem("theme_user_selected", "1");
+    } catch {}
     setThemeMode((prev) =>
       prev === "system" ? "light" : prev === "light" ? "dark" : "system",
     );

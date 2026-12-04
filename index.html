@@ -39,7 +39,10 @@
     <script>
       (function() {
         try {
-          var t = localStorage.getItem('theme');
+          var t =
+            localStorage.getItem('theme_user_selected') === '1'
+              ? localStorage.getItem('theme')
+              : null;
           var isDark =
             t === 'dark'
               ? true
