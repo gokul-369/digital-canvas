@@ -77,12 +77,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem("theme_user_selected", "1");
     } catch {}
-    const opposite: Theme = systemTheme === "dark" ? "light" : "dark";
-    setThemeMode((prev) => {
-      if (prev === "system") return opposite;
-      if (prev === opposite) return systemTheme;
-      return "system";
-    });
+    setThemeMode(theme === "dark" ? "light" : "dark");
   }
 
   return (
