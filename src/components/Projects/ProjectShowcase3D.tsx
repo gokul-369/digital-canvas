@@ -156,6 +156,7 @@ export const ProjectShowcase3D: FC<ProjectShowcase3DProps> = memo(({
             href={project.liveUrl}
             target="_blank"
             rel="noopener noreferrer"
+            title={`https://${project.domainUrl}`}
             onClick={(e) => e.stopPropagation()}
             className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl border border-slate-300/70 dark:border-white/10 bg-white/80 dark:bg-black/40 text-slate-700 dark:text-slate-300 font-mono text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 sm:gap-2 hover:border-sky-400 hover:text-sky-500 transition-colors shadow-sm cursor-pointer min-w-0 max-w-[175px] sm:max-w-none"
           >

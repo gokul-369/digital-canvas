@@ -300,7 +300,9 @@ const ProjectsPage: FC = () => {
                       {selectedProject.metrics.map((metric) => (
                         <div
                           key={metric.label}
-                          className="p-3 rounded-2xl bg-slate-100/60 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.05] flex justify-between items-center gap-3"
+                          title={`${metric.label}: ${metric.value}`}
+                          tabIndex={0}
+                          className="group relative p-3 rounded-2xl bg-slate-100/60 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/[0.05] flex justify-between items-center gap-3 focus:outline-none focus:border-sky-400/50"
                         >
                           <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
                             {metric.label}
@@ -310,6 +312,11 @@ const ProjectsPage: FC = () => {
                             <span className="font-mono text-xs font-bold text-slate-900 dark:text-white truncate">
                               {metric.value}
                             </span>
+                          </div>
+
+                          {/* Hover / Focus Full-Value Tooltip */}
+                          <div className="pointer-events-none absolute bottom-full right-0 mb-1.5 z-30 max-w-[260px] rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-xl backdrop-blur-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 whitespace-normal text-right">
+                            {metric.value}
                           </div>
                         </div>
                       ))}
