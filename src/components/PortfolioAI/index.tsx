@@ -564,26 +564,34 @@ export default function PortfolioAI() {
         )}
       </AnimatePresence>
 
-      {/* Lightweight Floating Trigger */}
+      {/* Lightweight Floating Trigger with Shortcut Tooltip */}
       <AnimatePresence>
         {!isOpen && !(isMobileViewport && isMobileDockOpen) && (
-          <motion.button
+          <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            type="button"
-            onClick={() => setIsOpen(true)}
-            aria-label="Open Helios AI"
-            title="Ask Helios AI (⌘K)"
-            className="fixed bottom-5 left-4 z-40 flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/75 px-3 py-2 text-xs font-medium text-slate-800 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:border-slate-400/80 hover:bg-white/90 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)] dark:hover:border-white/25 dark:hover:bg-white/[0.1] md:left-auto md:bottom-6 md:right-6"
+            className="group fixed bottom-5 left-4 z-40 md:left-auto md:bottom-6 md:right-6"
           >
-            <AIBrandMark className="h-4 w-4 shrink-0" />
-            <kbd className="hidden rounded-full bg-slate-200/70 px-1.5 py-0.5 font-mono text-[9px] text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:inline">
-              ⌘K
-            </kbd>
-          </motion.button>
+            {/* Hover Tooltip */}
+            <div className="pointer-events-none absolute bottom-full left-0 mb-2 hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-700 opacity-0 shadow-lg backdrop-blur-xl transition-all duration-200 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 dark:border-white/15 dark:bg-slate-900/90 dark:text-slate-200 md:left-auto md:right-0 sm:flex">
+              <span>Helios AI</span>
+              <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                ⌘K
+              </kbd>
+            </div>
+
+            <motion.button
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.94 }}
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Open Helios AI (⌘K)"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300/70 bg-white/80 text-slate-800 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl transition hover:border-slate-400/80 hover:bg-white/95 dark:border-white/15 dark:bg-white/[0.07] dark:text-white dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)] dark:hover:border-white/25 dark:hover:bg-white/[0.12] cursor-pointer"
+            >
+              <AIBrandMark className="h-4 w-4 shrink-0" />
+            </motion.button>
+          </motion.div>
         )}
       </AnimatePresence>
     </>
