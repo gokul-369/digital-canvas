@@ -55,13 +55,18 @@ export const projectsList: ProjectItem[] = [
         title: "Automated Dokploy Deployment",
         description: "Continuous deployment pipeline running inside an isolated Docker network on Oracle Cloud Infrastructure.",
       },
+      {
+        title: "Installable Progressive Web App (PWA)",
+        description: "Ships with standalone display mode, registered Service Worker (/sw.js) asset caching, and adaptive maskable icons for iOS, Android, and desktop.",
+      },
     ],
-    stack: ["Next.js", "PostgreSQL", "Dokploy", "Oracle Cloud (OCI)", "Cloudflare", "TypeScript", "TailwindCSS", "Docker"],
+    stack: ["Next.js", "PostgreSQL", "PWA", "Dokploy", "Oracle Cloud (OCI)", "Cloudflare", "TypeScript", "TailwindCSS", "Docker"],
     metrics: [
       { label: "Deployment", value: "Dokploy CI/CD" },
       { label: "Database", value: "Isolated PostgreSQL" },
       { label: "Hosting", value: "Oracle Cloud VPS" },
       { label: "Edge & SSL", value: "Cloudflare Proxy" },
+      { label: "Mobile / Desktop", value: "Installable PWA" },
       { label: "Codebase Access", value: "Closed Source / Private" },
     ],
     accentColor: "#38bdf8", // Sky Cyan
