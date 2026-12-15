@@ -50,10 +50,37 @@ function ScrollSync() {
   return null;
 }
 
+const GARGANTUA_SEEN_KEY = "gokul_gargantua_seen_v1";
+
+function readGargantuaSeen(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(GARGANTUA_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markGargantuaSeen(): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(GARGANTUA_SEEN_KEY, "1");
+    }
+  } catch {
+    // Ignore storage errors in restricted browser contexts
+  }
+}
+
 export function AppRoutes() {
-  const { isCollaborateOpen, closeCollaborate } = useAppContext();
-  const [showApp, setShowApp] = useState(false);
-  const [hasEntered, setHasEntered] = useState(false);
+  const { isCollaborateOpen, closeCollaborate, isGargantuaOpen, closeGargantua } = useAppContext();
+  const [initialSeen] = useState(readGargantuaSeen);
+  const [showApp, setShowApp] = useState(initialSeen);
+  const [hasEntered, setHasEntered] = useState(initialSeen);
+
+  useEffect(() => {
+    if (!initialSeen) {
+      markGargantuaSeen();
+    }
+  }, [initialSeen]);
 
   return (
     <ReactLenis
@@ -68,8 +95,18 @@ export function AppRoutes() {
     >
       {!hasEntered && (
         <GargantuaReveal
+          mode="intro"
           onStartEnter={() => setShowApp(true)}
-          onComplete={() => setHasEntered(true)}
+          onComplete={() => {
+            markGargantuaSeen();
+            setHasEntered(true);
+          }}
+        />
+      )}
+      {hasEntered && isGargantuaOpen && (
+        <GargantuaReveal
+          mode="explore"
+          onComplete={closeGargantua}
         />
       )}
       {showApp && (

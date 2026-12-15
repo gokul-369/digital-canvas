@@ -16,6 +16,10 @@ interface AppContextValue {
   openCollaborate: () => void;
   closeCollaborate: () => void;
 
+  isGargantuaOpen: boolean;
+  openGargantua: () => void;
+  closeGargantua: () => void;
+
   isMobileDockOpen: boolean;
   setIsMobileDockOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -40,10 +44,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return saved;
       }
     }
-    return "system";
+    return "dark";
   });
   const [systemTheme, setSystemTheme] = useState<Theme>(getSystemTheme);
   const [isCollaborateOpen, setIsCollaborateOpen] = useState(false);
+  const [isGargantuaOpen, setIsGargantuaOpen] = useState(false);
   const [isMobileDockOpen, setIsMobileDockOpen] = useState(true);
 
   const theme: Theme = themeMode === "system" ? systemTheme : themeMode;
@@ -91,6 +96,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isCollaborateOpen,
         openCollaborate: () => setIsCollaborateOpen(true),
         closeCollaborate: () => setIsCollaborateOpen(false),
+        isGargantuaOpen,
+        openGargantua: () => setIsGargantuaOpen(true),
+        closeGargantua: () => setIsGargantuaOpen(false),
         isMobileDockOpen,
         setIsMobileDockOpen,
       }}

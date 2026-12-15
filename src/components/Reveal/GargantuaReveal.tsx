@@ -7,6 +7,7 @@ import { clampDelta, damp, prefersReducedMotion } from "../../utils/threePerf";
 import { StarDustLayer } from "../Button/StarDustLayer";
 
 interface GargantuaRevealProps {
+  mode?: "intro" | "explore";
   onStartEnter?: () => void;
   onComplete: () => void;
 }
@@ -29,6 +30,8 @@ const fragmentShader = `
   uniform float uTime;
   uniform vec2 uMouse;
   uniform float uEnter;
+  uniform float uArrive;
+  uniform float uExit;
 
   #define PI 3.14159265359
 
@@ -70,8 +73,8 @@ const fragmentShader = `
     return v;
   }
 
-  // Pitch-black deep space with crisp pinprick stars and subtle pointer warp
-  vec3 sampleStars(vec3 dir, vec2 screenUv, float minR) {
+  // Pitch-black deep space with 3D world-space foreground/midground star parallax + Einstein lensing
+  vec3 sampleStars(vec3 dir, vec3 camPos, vec2 screenUv, float minR) {
     vec2 pointerDelta = screenUv - uMouse * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) * 0.45;
     float pDist = length(pointerDelta);
     float warp = exp(-pDist * 3.0) * 0.038;
@@ -86,6 +89,22 @@ const fragmentShader = `
 
     // Pure pitch-black deep space void (zero dusty haze)
     vec3 col = vec3(0.0);
+
+    // Foreground 3D cosmic dust & near stars rushing past camera along real 3D flight path
+    vec3 fgGrid = (camPos * 0.55 + warpedDir * 24.0) * 0.42;
+    vec3 fgCell = floor(fgGrid);
+    float hFg = hash31(fgCell + 53.0);
+    float dFg = length(fract(fgGrid) - 0.5);
+    float sFg = step(0.996, hFg) * smoothstep(0.28, 0.0, dFg);
+    col += vec3(0.84, 0.90, 1.0) * sFg * 0.42;
+
+    // Mid-ground 3D stars with medium parallax along flight path
+    vec3 mgGrid = (camPos * 0.20 + warpedDir * 68.0) * 0.65;
+    vec3 mgCell = floor(mgGrid);
+    float hMg = hash31(mgCell + 71.0);
+    float dMg = length(fract(mgGrid) - 0.5);
+    float sMg = step(0.994, hMg) * smoothstep(0.28, 0.0, dMg);
+    col += mix(vec3(0.82, 0.88, 1.0), vec3(1.0, 0.92, 0.80), fract(hMg * 19.3)) * sMg * 0.58;
 
     // Primary crisp stars (naturally sheared into tangential arcs near the Einstein ring)
     vec3 p1 = warpedDir * 170.0;
@@ -221,28 +240,38 @@ const fragmentShader = `
     const float uRs = 1.0;
     float plunge = pow(uEnter, 2.2);
     float dive = uEnter * uEnter * (3.0 - 2.0 * uEnter);
+    float arriveEase = 1.0 - pow(1.0 - clamp(uArrive, 0.0, 1.0), 3.0);
+    float arriveFlight = 1.0 - arriveEase;
+    float recede = pow(uExit, 1.85);
+    float remoteFrac = clamp(arriveFlight + recede, 0.0, 1.0);
 
     // Match jonasjavier.dev ~5.5° upward-right sweep + frame-dragging roll on plunge
-    float roll = 0.095 + plunge * 0.24;
+    float roll = 0.095 + plunge * 0.24 - remoteFrac * 0.06;
     float cr = cos(roll);
     float sr = sin(roll);
     uv = mat2(cr, -sr, sr, cr) * uv;
 
+    // True 3D camera trajectory from distant Hero world position (-24, -14, 210) -> centered Gargantua (0, 5.4, 70)
     float camDist = mix(70.0, 1.12, plunge);
     float yaw = dive * 0.55 + plunge * 0.35;
     float pitch = 0.078 * (1.0 - plunge * 0.85);
 
-    vec3 pos = vec3(
+    vec3 centeredPos = vec3(
       sin(yaw) * cos(pitch) * camDist,
       sin(pitch) * camDist,
       cos(yaw) * cos(pitch) * camDist
     );
+    vec3 distantPos = vec3(-24.0, -14.0, 210.0);
+    vec3 camPos = mix(centeredPos, distantPos, remoteFrac);
+    vec3 pos = camPos;
 
-    vec3 forward = normalize(-pos);
+    // Smooth lookAt target steers from distant Hero offset (-8, -4.5, 0) onto Gargantua (0, 0, 0)
+    vec3 lookTarget = mix(vec3(0.0), vec3(-8.0, -4.5, 0.0), remoteFrac);
+    vec3 forward = normalize(lookTarget - pos);
     vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
     vec3 up = cross(right, forward);
 
-    // Preserve horizontal framing on narrow portrait mobile screens without altering desktop
+    // Steady natural focal length (no fake FOV squeeze; apparent size comes from real 3D distance)
     float portraitScale = clamp(aspect, 0.45, 1.0);
     float focal = mix(2.05, 0.72, plunge) * portraitScale;
     vec3 dir = normalize(forward * focal + uv.x * right + uv.y * up);
@@ -328,11 +357,11 @@ const fragmentShader = `
     }
 
     if (!captured && alpha < 0.95) {
-      vec3 starCol = sampleStars(normalize(dir), uv, minR);
+      vec3 starCol = sampleStars(normalize(dir), camPos, uv, minR);
       // Subtle cool blue-slate atmospheric wisp below-right of the lower lensing arch (matching reference)
       float blueDist = length((uv - vec2(0.09, -0.11)) * vec2(1.1, 0.85));
       float blueWisp = exp(-blueDist * blueDist * 130.0) * (0.55 + 0.45 * noise3(vec3(uv * 18.0, uTime * 0.05))) * (1.0 - uEnter);
-      starCol += vec3(0.09, 0.22, 0.42) * blueWisp * 0.48;
+      starCol += vec3(0.09, 0.22, 0.42) * blueWisp * 0.48 * (1.0 - remoteFrac);
       color += (1.0 - alpha) * starCol;
     }
 
@@ -356,6 +385,7 @@ const fragmentShader = `
 `;
 
 export default function GargantuaReveal({
+  mode = "intro",
   onStartEnter,
   onComplete,
 }: GargantuaRevealProps) {
@@ -365,16 +395,22 @@ export default function GargantuaReveal({
   const isEnteringRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const onStartEnterRef = useRef(onStartEnter);
+  const modeRef = useRef(mode);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
     onStartEnterRef.current = onStartEnter;
-  }, [onComplete, onStartEnter]);
+    modeRef.current = mode;
+  }, [onComplete, onStartEnter, mode]);
 
   const triggerEnter = useCallback(() => {
     if (isEnteringRef.current) return;
     isEnteringRef.current = true;
     setIsEntering(true);
+    if (prefersReducedMotion()) {
+      onStartEnterRef.current?.();
+      onCompleteRef.current();
+    }
   }, []);
 
   useEffect(() => {
@@ -432,6 +468,8 @@ export default function GargantuaReveal({
         uTime: { value: 0 },
         uMouse: { value: new THREE.Vector2(0, 0) },
         uEnter: { value: 0 },
+        uArrive: { value: modeRef.current === "explore" && !reducedMotion ? 0 : 1 },
+        uExit: { value: 0 },
       },
     });
 
@@ -463,6 +501,7 @@ export default function GargantuaReveal({
     let targetMouseY = 0;
     let smoothMouseX = 0;
     let smoothMouseY = 0;
+    let arriveProgress = modeRef.current === "explore" && !reducedMotion ? 0 : 1;
     let enterProgress = 0;
     let finished = false;
     let rafId = 0;
@@ -508,9 +547,21 @@ export default function GargantuaReveal({
 
       smoothMouseX = damp(smoothMouseX, targetMouseX, 4.5, dt);
       smoothMouseY = damp(smoothMouseY, targetMouseY, 4.5, dt);
+      arriveProgress = damp(arriveProgress, 1, 2.8, dt);
+
+      if (wrapperRef.current && modeRef.current === "explore") {
+        const fadeIn = Math.min(1, arriveProgress * 2.8);
+        const fadeOut = enterProgress <= 0.55
+          ? 1
+          : 1 - Math.pow((enterProgress - 0.55) / 0.45, 1.5);
+        wrapperRef.current.style.opacity = String(
+          isEnteringRef.current ? Math.max(0, fadeOut) : fadeIn
+        );
+      }
 
       if (isEnteringRef.current) {
-        enterProgress = Math.min(1, enterProgress + dt * 0.68);
+        const speed = modeRef.current === "explore" ? 1.15 : 0.68;
+        enterProgress = Math.min(1, enterProgress + dt * speed);
 
         // Ramp bloom subtly during horizon crossing, then settle cleanly into #010103 void
         const flashCurve = Math.sin(Math.min(enterProgress / 0.8, 1) * Math.PI);
@@ -529,7 +580,9 @@ export default function GargantuaReveal({
 
       material.uniforms.uTime.value = elapsed;
       material.uniforms.uMouse.value.set(smoothMouseX, smoothMouseY);
-      material.uniforms.uEnter.value = enterProgress;
+      material.uniforms.uEnter.value = modeRef.current === "explore" ? 0 : enterProgress;
+      material.uniforms.uArrive.value = arriveProgress;
+      material.uniforms.uExit.value = modeRef.current === "explore" ? enterProgress : 0;
 
       composer.render();
     };
@@ -588,7 +641,9 @@ export default function GargantuaReveal({
             className="group relative inline-flex items-center px-5 py-2.5 text-amber-50/95 hover:text-white font-mono text-xs sm:text-sm uppercase tracking-[0.22em] drop-shadow-[0_0_16px_rgba(245,215,175,0.45)] transition-all duration-300 cursor-pointer active:scale-95"
           >
             <StarDustLayer tone="warm" />
-            <span className="relative z-10">Cross the Horizon</span>
+            <span className="relative z-10">
+              {mode === "explore" ? "Return to Orbit" : "Cross the Horizon"}
+            </span>
           </button>
           <span className="font-mono text-[10px] tracking-widest uppercase text-slate-500 text-center">
             <span className="sm:hidden">Swipe to warp</span>

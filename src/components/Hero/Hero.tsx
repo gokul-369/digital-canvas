@@ -14,6 +14,7 @@ import { LuMail } from "react-icons/lu";
 import { HiOutlineBriefcase } from "react-icons/hi2";
 
 import LiquidEther from "../Backgrounds/LiquidEther";
+import DistantGargantua from "../Reveal/DistantGargantua";
 import { isMobile } from "../../utils/styleFactory";
 import useTheme from "../../hooks/useTheme";
 import { clampDelta, damp, prefersReducedMotion } from "../../utils/threePerf";
@@ -25,7 +26,7 @@ type HeroProps = {
 
 function Hero({ theme, colors }: HeroProps) {
   const navigate = useNavigate();
-  const { openCollaborate } = useAppContext();
+  const { openCollaborate, openGargantua, isGargantuaOpen } = useAppContext();
   const { theme: currentTheme } = useTheme();
   const isDark = currentTheme === "dark";
   const heroSectionRef = useRef<HTMLElement | null>(null);
@@ -110,11 +111,13 @@ function Hero({ theme, colors }: HeroProps) {
   }, []);
 
   return (
-    <section ref={heroSectionRef} id={"home"} className="h-dvh relative w-full bg-transparent overflow-hidden">
+    <section ref={heroSectionRef} id={"home"} className="h-dvh relative w-full bg-transparent overflow-hidden [perspective:900px]">
       {/* LiquidEther with smooth feathered bottom dissolve & pointer/scroll parallax */}
       <div
         ref={parallaxBgRef}
-        className="absolute inset-0 h-full w-full pointer-events-none -z-0 opacity-40 dark:opacity-100 transition-opacity duration-500 will-change-transform transform-gpu"
+        className={`absolute inset-0 h-full w-full pointer-events-none -z-0 transition-[opacity,transform] duration-700 ease-in will-change-transform transform-gpu ${
+          isGargantuaOpen ? "opacity-0 scale-125" : "opacity-40 dark:opacity-100 scale-100"
+        }`}
         style={{
           maskImage:
             "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 98%)",
@@ -136,9 +139,17 @@ function Hero({ theme, colors }: HeroProps) {
         />
       </div>
 
-      <div ref={parallaxContentRef} className="absolute inset-0 flex items-center justify-center will-change-transform transform-gpu">
-        {/* main hero content */}
-        <main className="content flex flex-col gap-4 sm:gap-6 px-5 sm:px-8 lg:px-44">
+      <DistantGargantua onClick={openGargantua} />
+
+      <div ref={parallaxContentRef} className="absolute inset-0 flex items-center justify-center will-change-transform transform-gpu [transform-style:preserve-3d]">
+        {/* main hero content physically passes behind/around camera in 3D as camera flies toward Gargantua */}
+        <main
+          className={`content flex flex-col gap-4 sm:gap-6 px-5 sm:px-8 lg:px-44 transition-[opacity,transform] duration-500 ease-in motion-reduce:transition-none will-change-transform transform-gpu ${
+            isGargantuaOpen
+              ? "opacity-0 [transform:translate3d(-48px,28px,360px)] pointer-events-none"
+              : "opacity-100 [transform:translate3d(0,0,0)]"
+          }`}
+        >
           <BlurText
             className="text-center"
             animateBy="tags"
