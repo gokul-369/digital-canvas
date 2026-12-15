@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ThemeClassSet } from "../../types";
 import { hero } from "../../data";
 import Fade from "../../animations/Fade";
@@ -15,6 +16,7 @@ import { HiOutlineBriefcase } from "react-icons/hi2";
 import LiquidEther from "../Backgrounds/LiquidEther";
 import { isMobile } from "../../utils/styleFactory";
 import useTheme from "../../hooks/useTheme";
+import { clampDelta, damp, prefersReducedMotion } from "../../utils/threePerf";
 
 type HeroProps = {
   theme: ThemeClassSet;
@@ -26,12 +28,93 @@ function Hero({ theme, colors }: HeroProps) {
   const { openCollaborate } = useAppContext();
   const { theme: currentTheme } = useTheme();
   const isDark = currentTheme === "dark";
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const parallaxBgRef = useRef<HTMLDivElement | null>(null);
+  const parallaxContentRef = useRef<HTMLDivElement | null>(null);
+
+  // Smooth 100Hz+ delta-time pointer & scroll parallax on Hero without React re-renders
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    let targetX = 0;
+    let targetY = 0;
+    let smoothX = 0;
+    let smoothY = 0;
+    let targetScroll = 0;
+    let smoothScroll = 0;
+    let isVisible = true;
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const onPointerMove = (e: PointerEvent) => {
+      targetX = (e.clientX / window.innerWidth) * 2 - 1;
+      targetY = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+
+    const onPointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+    };
+
+    const onScroll = () => {
+      const vh = window.innerHeight || 900;
+      targetScroll = Math.max(0, Math.min(1, window.scrollY / vh));
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+      },
+      { threshold: 0.01 }
+    );
+    if (heroSectionRef.current) observer.observe(heroSectionRef.current);
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onPointerLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    const animate = (now: number) => {
+      rafId = requestAnimationFrame(animate);
+      if (!isVisible) return;
+
+      const dt = clampDelta((now - lastTime) * 0.001);
+      lastTime = now;
+
+      smoothX = damp(smoothX, targetX, 6.0, dt);
+      smoothY = damp(smoothY, targetY, 6.0, dt);
+      smoothScroll = damp(smoothScroll, targetScroll, 7.0, dt);
+
+      if (parallaxBgRef.current) {
+        const bgX = -smoothX * 12;
+        const bgY = -smoothY * 10 + smoothScroll * 60;
+        const bgScale = 1.03 + smoothScroll * 0.04;
+        parallaxBgRef.current.style.transform = `translate3d(${bgX}px, ${bgY}px, 0) scale(${bgScale})`;
+      }
+
+      if (parallaxContentRef.current) {
+        const fgX = smoothX * 8;
+        const fgY = smoothY * 6 - smoothScroll * 36;
+        parallaxContentRef.current.style.transform = `translate3d(${fgX}px, ${fgY}px, 0)`;
+      }
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onPointerLeave);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   return (
-    <section id={"home"} className="h-dvh relative w-full bg-transparent overflow-hidden">
-      {/* LiquidEther with smooth feathered bottom dissolve into Home ambient background */}
+    <section ref={heroSectionRef} id={"home"} className="h-dvh relative w-full bg-transparent overflow-hidden">
+      {/* LiquidEther with smooth feathered bottom dissolve & pointer/scroll parallax */}
       <div
-        className="absolute inset-0 h-full w-full pointer-events-none -z-0 opacity-40 dark:opacity-100 transition-opacity duration-500"
+        ref={parallaxBgRef}
+        className="absolute inset-0 h-full w-full pointer-events-none -z-0 opacity-40 dark:opacity-100 transition-opacity duration-500 will-change-transform transform-gpu"
         style={{
           maskImage:
             "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 98%)",
@@ -53,7 +136,7 @@ function Hero({ theme, colors }: HeroProps) {
         />
       </div>
 
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div ref={parallaxContentRef} className="absolute inset-0 flex items-center justify-center will-change-transform transform-gpu">
         {/* main hero content */}
         <main className="content flex flex-col gap-4 sm:gap-6 px-5 sm:px-8 lg:px-44">
           <BlurText

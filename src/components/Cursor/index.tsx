@@ -1,4 +1,5 @@
 import { useEffect, useRef, memo } from "react";
+import { clampDelta, damp } from "../../utils/threePerf";
 
 function CustomCursor() {
   const ringRef = useRef<HTMLDivElement>(null);
@@ -60,10 +61,14 @@ function CustomCursor() {
       if (ringRef.current) ringRef.current.style.opacity = "1";
     };
 
-    // Smooth lerp for outer follower ring
-    const render = () => {
-      ringX += (mouseX - ringX) * 0.2;
-      ringY += (mouseY - ringY) * 0.2;
+    // Smooth delta-time lerp for outer follower ring (60Hz–144Hz consistent)
+    let lastTime = performance.now();
+    const render = (now: number) => {
+      const dt = clampDelta((now - lastTime) * 0.001);
+      lastTime = now;
+
+      ringX = damp(ringX, mouseX, 14, dt);
+      ringY = damp(ringY, mouseY, 14, dt);
 
       if (ringRef.current) {
         const scaleStr = isHovered ? "scale(1.4)" : "scale(1.0)";

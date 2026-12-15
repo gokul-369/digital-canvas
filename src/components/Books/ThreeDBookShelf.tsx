@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useCallback, type FC } from "react";
 import * as THREE from "three";
 import { booksList, type BookItem } from "../../data/books";
+import { clampDelta, damp } from "../../utils/threePerf";
 
 interface ThreeDBookShelfProps {
   selectedBook: BookItem | null;
@@ -358,22 +359,29 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
 
     bookMeshesRef.current = meshes;
 
-    // 7. Animation Loop with Smooth Slerp Damping
+    // 7. Animation Loop with Frame-Rate-Independent Exponential Damping (zero allocations)
     let animId: number;
+    const clock = new THREE.Clock();
+    const scratchTargetPos = new THREE.Vector3();
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
 
+      const dt = clampDelta(clock.getDelta());
       const activeItem = selectedBookRef.current;
 
       // Damping on interactive rotation
-      activeBookRot.current.x += (activeBookRotTarget.current.x - activeBookRot.current.x) * 0.1;
-      activeBookRot.current.y += (activeBookRotTarget.current.y - activeBookRot.current.y) * 0.1;
+      activeBookRot.current.x = damp(activeBookRot.current.x, activeBookRotTarget.current.x, 6.5, dt);
+      activeBookRot.current.y = damp(activeBookRot.current.y, activeBookRotTarget.current.y, 6.5, dt);
 
       // Smooth horizontal scroll position damping
-      scrollPosRef.current += (scrollTargetRef.current - scrollPosRef.current) * 0.12;
+      scrollPosRef.current = damp(scrollPosRef.current, scrollTargetRef.current, 7.8, dt);
 
-      meshes.forEach((anchor, idx) => {
+      const alphaPos = 1 - Math.exp(-5.2 * dt);
+      const alphaScale = 1 - Math.exp(-6.2 * dt);
+
+      for (let idx = 0; idx < meshes.length; idx++) {
+        const anchor = meshes[idx];
         const item = booksList[idx];
         const isSelected = activeItem?.id === item.id;
         const isHovered = hoveredIndexRef.current === idx && !activeItem;
@@ -384,44 +392,44 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
           const targetX = isSmall ? 0 : -0.55;
           const targetY = isSmall ? 0.86 : -0.05;
           const targetZ = isSmall ? 1.05 : 2.40;
-          const targetPos = new THREE.Vector3(targetX, targetY, targetZ);
-          anchor.position.lerp(targetPos, 0.08);
+          scratchTargetPos.set(targetX, targetY, targetZ);
+          anchor.position.lerp(scratchTargetPos, alphaPos);
 
           const targetScale = isSmall ? 1.15 : 1.40;
           anchor.scale.set(
-            anchor.scale.x + (targetScale - anchor.scale.x) * 0.08,
-            anchor.scale.y + (targetScale - anchor.scale.y) * 0.08,
-            anchor.scale.z + (targetScale - anchor.scale.z) * 0.08
+            damp(anchor.scale.x, targetScale, 5.2, dt),
+            damp(anchor.scale.y, targetScale, 5.2, dt),
+            damp(anchor.scale.z, targetScale, 5.2, dt)
           );
 
           const targetRotX = activeBookRot.current.x;
           const targetRotY = activeBookRot.current.y + flipTargetAngle.current;
           const targetRotZ = 0;
 
-          anchor.rotation.x += (targetRotX - anchor.rotation.x) * 0.1;
-          anchor.rotation.y += (targetRotY - anchor.rotation.y) * 0.1;
-          anchor.rotation.z += (targetRotZ - anchor.rotation.z) * 0.1;
+          anchor.rotation.x = damp(anchor.rotation.x, targetRotX, 6.5, dt);
+          anchor.rotation.y = damp(anchor.rotation.y, targetRotY, 6.5, dt);
+          anchor.rotation.z = damp(anchor.rotation.z, targetRotZ, 6.5, dt);
         } else {
           // When a book is selected, ALL OTHER BOOKS scale smoothly down to 0 so they vanish completely!
           const isSmall = window.innerWidth < 640;
           const targetScale = activeItem ? 0.0 : isSmall ? 1.22 : 1.0;
           anchor.scale.set(
-            anchor.scale.x + (targetScale - anchor.scale.x) * 0.1,
-            anchor.scale.y + (targetScale - anchor.scale.y) * 0.1,
-            anchor.scale.z + (targetScale - anchor.scale.z) * 0.1
+            anchor.scale.x + (targetScale - anchor.scale.x) * alphaScale,
+            anchor.scale.y + (targetScale - anchor.scale.y) * alphaScale,
+            anchor.scale.z + (targetScale - anchor.scale.z) * alphaScale
           );
 
           // Horizontal shelf position shifted by scrollPosRef (responsive centering on mobile)
           const spacing = isSmall ? 1.05 : BOOK_SPACING;
           const defaultX = isSmall ? idx * spacing : (idx - 1.5) * spacing;
-          let targetX = defaultX - scrollPosRef.current * spacing;
+          const targetX = defaultX - scrollPosRef.current * spacing;
           let targetY = isSmall ? -0.12 : SHELF_Y;
           let targetZ = activeItem ? -4.0 : isSmall ? 0.40 : -0.85;
 
           const defaultRot = anchor.userData.defaultRot;
           let targetRotX = defaultRot.rx;
-          let targetRotY = defaultRot.ry;
-          let targetRotZ = defaultRot.rz;
+          const targetRotY = defaultRot.ry;
+          const targetRotZ = defaultRot.rz;
 
           if (!activeItem && isHovered) {
             targetY = SHELF_Y + 0.06;
@@ -429,12 +437,13 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
             targetRotX = defaultRot.rx - 0.03;
           }
 
-          anchor.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.08);
-          anchor.rotation.x += (targetRotX - anchor.rotation.x) * 0.08;
-          anchor.rotation.y += (targetRotY - anchor.rotation.y) * 0.08;
-          anchor.rotation.z += (targetRotZ - anchor.rotation.z) * 0.08;
+          scratchTargetPos.set(targetX, targetY, targetZ);
+          anchor.position.lerp(scratchTargetPos, alphaPos);
+          anchor.rotation.x = damp(anchor.rotation.x, targetRotX, 5.2, dt);
+          anchor.rotation.y = damp(anchor.rotation.y, targetRotY, 5.2, dt);
+          anchor.rotation.z = damp(anchor.rotation.z, targetRotZ, 5.2, dt);
         }
-      });
+      }
 
       renderer.render(scene, camera);
     };

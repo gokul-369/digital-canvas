@@ -79,6 +79,32 @@ export default function EditorialGallery({
   const current = images[currentIndex];
   const previous = prevIndex !== null ? images[prevIndex] : null;
 
+  // Preload initial frames and adjacent frames for instant zero-black-screen transitions
+  useEffect(() => {
+    const indicesToPreload = [
+      0,
+      1,
+      2,
+      (currentIndex + 1) % total,
+      (currentIndex - 1 + total) % total,
+    ];
+    indicesToPreload.forEach((idx) => {
+      const item = images[idx];
+      if (!item) return;
+      if (item.thumb) {
+        const thumbImg = new Image();
+        thumbImg.crossOrigin = "anonymous";
+        thumbImg.src = item.thumb;
+      }
+      const mainSrc = item.medium || item.full;
+      if (mainSrc) {
+        const mainImg = new Image();
+        mainImg.crossOrigin = "anonymous";
+        mainImg.src = mainSrc;
+      }
+    });
+  }, [currentIndex, total]);
+
   useEffect(() => {
     setIsFullImageLoaded(false);
     const nextSrc = current?.medium || current?.full || current?.thumb || "";

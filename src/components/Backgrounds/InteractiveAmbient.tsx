@@ -1,5 +1,6 @@
 import { useEffect, useRef, memo } from "react";
 import useTheme from "../../hooks/useTheme";
+import { clampDelta, damp, prefersReducedMotion } from "../../utils/threePerf";
 
 interface InteractiveAmbientProps {
   variant?: "home" | "experience" | "gallery" | "skills" | "books";
@@ -11,6 +12,7 @@ interface CosmicStar {
   y: number;
   vx: number;
   vy: number;
+  depth: number;
   radius: number;
   baseAlpha: number;
   color: string;
@@ -84,9 +86,13 @@ function InteractiveAmbient({
     let mouseY = -1000;
     let targetMouseX = -1000;
     let targetMouseY = -1000;
+    let parallaxX = 0;
+    let parallaxY = 0;
+    let targetParallaxX = 0;
+    let targetParallaxY = 0;
+    let scrollY = window.scrollY || 0;
+    let smoothScrollY = scrollY;
     let isVisible = true;
-    let isScrolling = false;
-    let scrollTimeout: number;
 
     const isMobile = width < 640;
     const isTablet = width >= 640 && width < 1024;
@@ -123,6 +129,7 @@ function InteractiveAmbient({
             y: Math.random() * height,
             vx: (Math.random() - 0.5) * 0.02, // very slow, serene cosmic drift
             vy: (Math.random() - 0.5) * 0.02,
+            depth: isBright ? 0.85 + Math.random() * 0.15 : isMedium ? 0.5 + Math.random() * 0.25 : 0.2 + Math.random() * 0.25,
             radius,
             baseAlpha: isBright
               ? 0.95
@@ -197,19 +204,19 @@ function InteractiveAmbient({
     const handleMouseMove = (e: MouseEvent) => {
       targetMouseX = e.clientX;
       targetMouseY = e.clientY;
+      targetParallaxX = ((e.clientX / Math.max(width, 1)) - 0.5) * -28;
+      targetParallaxY = ((e.clientY / Math.max(height, 1)) - 0.5) * -20;
     };
 
     const handleMouseLeave = () => {
       targetMouseX = -1000;
       targetMouseY = -1000;
+      targetParallaxX = 0;
+      targetParallaxY = 0;
     };
 
     const handleScroll = () => {
-      isScrolling = true;
-      clearTimeout(scrollTimeout);
-      scrollTimeout = window.setTimeout(() => {
-        isScrolling = false;
-      }, 100);
+      scrollY = window.scrollY || 0;
     };
 
     window.addEventListener("resize", handleResize, { passive: true });
@@ -223,41 +230,51 @@ function InteractiveAmbient({
     if (containerRef.current) observer.observe(containerRef.current);
 
     let lastTime = performance.now();
+    const reducedMotion = prefersReducedMotion();
 
     const render = (time: number) => {
-      animationFrameId = requestAnimationFrame(render);
-      if (!isVisible || isScrolling) return;
+      if (!reducedMotion) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+      if (!isVisible) return;
 
-      const delta = time - lastTime;
-      if (delta < 16) return;
+      const dt = clampDelta((time - lastTime) * 0.001);
       lastTime = time;
+      const dtScale = dt * 60;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Smooth mouse presence
-      mouseX += (targetMouseX - mouseX) * 0.08;
-      mouseY += (targetMouseY - mouseY) * 0.08;
+      // Frame-rate-independent smooth mouse & 3D depth parallax (60Hz–144Hz consistent)
+      mouseX = damp(mouseX, targetMouseX, 5.2, dt);
+      mouseY = damp(mouseY, targetMouseY, 5.2, dt);
+      parallaxX = damp(parallaxX, targetParallaxX, 4.5, dt);
+      parallaxY = damp(parallaxY, targetParallaxY, 4.5, dt);
+      smoothScrollY = damp(smoothScrollY, scrollY, 7.0, dt);
 
       if (isDark) {
-        // RENDER DARK MODE: Clean, High-Performance Cosmic Stars
+        // RENDER DARK MODE: Clean, High-Performance Cosmic Stars with Z-Depth Parallax
         for (let i = 0; i < starCount; i++) {
           const s = stars[i];
 
-          // Natural slow drift
-          s.x += s.vx;
-          s.y += s.vy;
+          // Natural slow drift (normalized by dtScale for 100Hz+ consistency)
+          s.x += s.vx * dtScale;
+          s.y += s.vy * dtScale;
           if (s.x < 0) s.x = width;
           else if (s.x > width) s.x = 0;
           if (s.y < 0) s.y = height;
           else if (s.y > height) s.y = 0;
+
+          // Multi-layer depth parallax position (wraps seamlessly around viewport)
+          const px = ((s.x + parallaxX * s.depth) % width + width) % width;
+          const py = ((s.y + parallaxY * s.depth - smoothScrollY * 0.08 * s.depth) % height + height) % height;
 
           // Natural organic twinkling
           const twinkle = Math.sin(time * 0.0018 * s.twinkleSpeed + s.twinklePhase);
           const currentAlpha = Math.max(0.2, Math.min(1.0, s.baseAlpha + twinkle * 0.28));
 
           // Proximity to cursor
-          const dx = mouseX - s.x;
-          const dy = mouseY - s.y;
+          const dx = mouseX - px;
+          const dy = mouseY - py;
           const dist = Math.hypot(dx, dy);
           const proximity = Math.max(0, 1 - dist / 140);
 
@@ -267,41 +284,41 @@ function InteractiveAmbient({
             const coronaRadius = s.radius * (2.2 + proximity * 2.6);
 
             // Subtle, silky optical corona
-            const corona = ctx.createRadialGradient(s.x, s.y, s.radius * 0.3, s.x, s.y, coronaRadius);
+            const corona = ctx.createRadialGradient(px, py, s.radius * 0.3, px, py, coronaRadius);
             corona.addColorStop(0, `rgba(255, 255, 255, ${bloomAlpha * 0.65})`);
             corona.addColorStop(0.35, `rgba(224, 242, 254, ${bloomAlpha * 0.25})`);
             corona.addColorStop(1, "rgba(224, 242, 254, 0)");
 
             ctx.fillStyle = corona;
             ctx.beginPath();
-            ctx.arc(s.x, s.y, coronaRadius, 0, Math.PI * 2);
+            ctx.arc(px, py, coronaRadius, 0, Math.PI * 2);
             ctx.fill();
 
             // Diamond White Stellar Core
             ctx.fillStyle = "#ffffff";
             ctx.globalAlpha = bloomAlpha;
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * (1 + proximity * 0.2), 0, Math.PI * 2);
+            ctx.arc(px, py, s.radius * (1 + proximity * 0.2), 0, Math.PI * 2);
             ctx.fill();
             ctx.globalAlpha = 1.0;
           } else if (s.hasGlowHalo) {
             // Subtle corona for primary bright stars
             const coronaRadius = s.radius * 2.2;
-            const corona = ctx.createRadialGradient(s.x, s.y, s.radius * 0.3, s.x, s.y, coronaRadius);
+            const corona = ctx.createRadialGradient(px, py, s.radius * 0.3, px, py, coronaRadius);
             corona.addColorStop(0, `rgba(255, 255, 255, ${currentAlpha * 0.5})`);
             corona.addColorStop(0.4, `rgba(224, 242, 254, ${currentAlpha * 0.15})`);
             corona.addColorStop(1, "rgba(224, 242, 254, 0)");
 
             ctx.fillStyle = corona;
             ctx.beginPath();
-            ctx.arc(s.x, s.y, coronaRadius, 0, Math.PI * 2);
+            ctx.arc(px, py, coronaRadius, 0, Math.PI * 2);
             ctx.fill();
 
             // Core
             ctx.fillStyle = s.color;
             ctx.globalAlpha = currentAlpha;
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.arc(px, py, s.radius, 0, Math.PI * 2);
             ctx.fill();
             ctx.globalAlpha = 1.0;
           } else {
@@ -309,7 +326,7 @@ function InteractiveAmbient({
             ctx.fillStyle = s.color;
             ctx.globalAlpha = currentAlpha;
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.arc(px, py, s.radius, 0, Math.PI * 2);
             ctx.fill();
             ctx.globalAlpha = 1.0;
           }
@@ -319,8 +336,8 @@ function InteractiveAmbient({
         for (let i = 0; i < moteCount; i++) {
           const m = motes[i];
 
-          m.y += m.vy;
-          m.x += Math.sin(time * 0.001 * m.swaySpeed + m.swayPhase) * m.swayAmplitude + m.vx;
+          m.y += m.vy * dtScale;
+          m.x += (Math.sin(time * 0.001 * m.swaySpeed + m.swayPhase) * m.swayAmplitude + m.vx) * dtScale;
 
           if (m.y < -m.radius * 2) {
             m.y = height + m.radius * 2;
@@ -356,7 +373,7 @@ function InteractiveAmbient({
 
       // RENDER SHINING COMETS ONLY IN NIGHT/DARK MODE
       if (isDark) {
-        cometCooldown--;
+        cometCooldown -= dtScale;
         if (cometCooldown <= 0 && activeComet === null) {
           activeComet = spawnComet();
           cometCooldown = Math.floor(Math.random() * 260 + 180);
@@ -364,10 +381,10 @@ function InteractiveAmbient({
 
         if (activeComet && activeComet.active) {
           const c = activeComet;
-          c.progress++;
+          c.progress += dtScale;
 
-          c.x += Math.cos(c.angle) * c.speed;
-          c.y += Math.sin(c.angle) * c.speed;
+          c.x += Math.cos(c.angle) * c.speed * dtScale;
+          c.y += Math.sin(c.angle) * c.speed * dtScale;
 
           // Smooth fade-in at entry; keep luminous until completely off-screen
           c.alpha = Math.min(1, c.progress / 18) * c.maxAlpha;

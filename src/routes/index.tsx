@@ -8,9 +8,10 @@ import { Loader } from "../components/Loader";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import CollaboratePanel from "../components/Collaborate";
 import PortfolioAI from "../components/PortfolioAI";
+import GargantuaReveal from "../components/Reveal/GargantuaReveal";
 import { useAppContext } from "../context/AppContext";
 import Footer from "../components/Footer";
 import CustomCursor from "../components/Cursor";
@@ -51,6 +52,8 @@ function ScrollSync() {
 
 export function AppRoutes() {
   const { isCollaborateOpen, closeCollaborate } = useAppContext();
+  const [showApp, setShowApp] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
 
   return (
     <ReactLenis
@@ -63,58 +66,68 @@ export function AppRoutes() {
         touchMultiplier: 1.5,
       }}
     >
-      <CustomCursor />
-      <ScrollSync />
-      <CollaboratePanel isOpen={isCollaborateOpen} onClose={closeCollaborate} />
-      <Analytics />
-      <SpeedInsights />
-      <Nav />
-      <Routes>
-        <Route path={manifest.home} element={<Home />} />
-        <Route
-          path={manifest.experience}
-          element={
-            <Suspense fallback={<Loader />}>
-              <Experience />
-            </Suspense>
-          }
+      {!hasEntered && (
+        <GargantuaReveal
+          onStartEnter={() => setShowApp(true)}
+          onComplete={() => setHasEntered(true)}
         />
-        <Route
-          path={manifest.skills}
-          element={
-            <Suspense fallback={<Loader />}>
-              <SkillsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={manifest.projects}
-          element={
-            <Suspense fallback={<Loader />}>
-              <ProjectsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={manifest.gallery}
-          element={
-            <Suspense fallback={<Loader />}>
-              <ImageGallery />
-            </Suspense>
-          }
-        />
-        <Route
-          path={manifest.books}
-          element={
-            <Suspense fallback={<Loader />}>
-              <BooksPage />
-            </Suspense>
-          }
-        />
-      </Routes>
+      )}
+      {showApp && (
+        <>
+          <CustomCursor />
+          <ScrollSync />
+          <CollaboratePanel isOpen={isCollaborateOpen} onClose={closeCollaborate} />
+          <Analytics />
+          <SpeedInsights />
+          <Nav />
+          <Routes>
+            <Route path={manifest.home} element={<Home />} />
+            <Route
+              path={manifest.experience}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <Experience />
+                </Suspense>
+              }
+            />
+            <Route
+              path={manifest.skills}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <SkillsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path={manifest.projects}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <ProjectsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path={manifest.gallery}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <ImageGallery />
+                </Suspense>
+              }
+            />
+            <Route
+              path={manifest.books}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <BooksPage />
+                </Suspense>
+              }
+            />
+          </Routes>
 
-      <Footer />
-      <PortfolioAI />
+          <Footer />
+          <PortfolioAI />
+        </>
+      )}
     </ReactLenis>
   );
 }

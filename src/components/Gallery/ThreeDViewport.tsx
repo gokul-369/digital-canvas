@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import gsap from "gsap";
 import type { prcocessedimages } from "../../types";
+import { clampDelta, damp, getCappedDpr } from "../../utils/threePerf";
 
 interface ThreeDViewportProps {
   currentImage: prcocessedimages;
@@ -134,6 +135,7 @@ export default function ThreeDViewport({
   const hoverCurrentRef = useRef(0);
   const isVisibleRef = useRef(true);
   const isTransitioningRef = useRef(false);
+  const [isInitialLoaded, setIsInitialLoaded] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -155,13 +157,22 @@ export default function ThreeDViewport({
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(getCappedDpr(width < 768));
     renderer.setClearColor(0x000000, 0);
+    renderer.domElement.style.position = "relative";
+    renderer.domElement.style.zIndex = "1";
+    renderer.domElement.style.opacity = "0";
+    renderer.domElement.style.transition = "opacity 0.35s ease-out";
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin("anonymous");
+
+    const markInitialReady = () => {
+      renderer.domElement.style.opacity = "1";
+      setIsInitialLoaded(true);
+    };
 
     const getTexture = (url: string, targetUniform?: "uImageResCurrent" | "uImageResNext") => {
       if (texturesCache.current.has(url)) {
@@ -169,6 +180,7 @@ export default function ThreeDViewport({
         const img = cached.image as HTMLImageElement | undefined;
         if (img?.width && img?.height && materialRef.current && targetUniform) {
           materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
+          if (targetUniform === "uImageResCurrent") markInitialReady();
         }
         return cached;
       }
@@ -179,6 +191,7 @@ export default function ThreeDViewport({
           if (img?.width && img?.height && materialRef.current && targetUniform) {
             materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
           }
+          if (targetUniform === "uImageResCurrent") markInitialReady();
         },
         undefined,
         () => {
@@ -192,7 +205,10 @@ export default function ThreeDViewport({
               if (img?.width && img?.height && materialRef.current && targetUniform) {
                 materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
               }
+              if (targetUniform === "uImageResCurrent") markInitialReady();
             });
+          } else if (targetUniform === "uImageResCurrent") {
+            markInitialReady();
           }
         }
       );
@@ -236,6 +252,7 @@ export default function ThreeDViewport({
     if (initImg?.width && initImg?.height) {
       material.uniforms.uImageResCurrent.value.set(initImg.width, initImg.height);
       material.uniforms.uImageResNext.value.set(initImg.width, initImg.height);
+      markInitialReady();
     }
 
     const mesh = new THREE.Mesh(geometry, material);
@@ -291,22 +308,25 @@ export default function ThreeDViewport({
     intObserver.observe(container);
 
     const clock = new THREE.Clock();
+    let elapsed = 0;
     let rafId: number;
 
     const animate = () => {
+      rafId = requestAnimationFrame(animate);
       if (isVisibleRef.current && renderer && scene && mesh) {
-        // Smooth mouse spring dampening
-        mouseRef.current.x += (mouseRef.current.targetX - mouseRef.current.x) * 0.08;
-        mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * 0.08;
+        const dt = clampDelta(clock.getDelta());
+        elapsed += dt;
 
-        // Smooth hover transition
-        hoverCurrentRef.current += (hoverTargetRef.current - hoverCurrentRef.current) * 0.08;
+        // Frame-rate-independent mouse & hover damping (60Hz–144Hz consistent)
+        mouseRef.current.x = damp(mouseRef.current.x, mouseRef.current.targetX, 5.2, dt);
+        mouseRef.current.y = damp(mouseRef.current.y, mouseRef.current.targetY, 5.2, dt);
+        hoverCurrentRef.current = damp(hoverCurrentRef.current, hoverTargetRef.current, 5.2, dt);
 
         mesh.rotation.y = mouseRef.current.x * 0.10;
         mesh.rotation.x = -mouseRef.current.y * 0.08;
 
         if (materialRef.current) {
-          materialRef.current.uniforms.uTime.value = clock.getElapsedTime();
+          materialRef.current.uniforms.uTime.value = elapsed;
           materialRef.current.uniforms.uHover.value = hoverCurrentRef.current;
           materialRef.current.uniforms.uMouse.value.set(
             mouseUvRef.current.x,
@@ -316,7 +336,6 @@ export default function ThreeDViewport({
 
         renderer.render(scene, camera);
       }
-      rafId = requestAnimationFrame(animate);
     };
 
     rafId = requestAnimationFrame(animate);
@@ -416,6 +435,25 @@ export default function ThreeDViewport({
       ref={containerRef}
       onClick={onImageClick}
       className={`relative w-full h-full min-h-[380px] md:min-h-[480px] flex items-center justify-center cursor-pointer select-none overflow-hidden ${className}`}
-    />
+    >
+      {/* Instant progressive thumbnail underlay so the viewport never shows a black screen before WebGL texture ready */}
+      {!isInitialLoaded && (
+        <div className="absolute inset-0 z-0 flex items-center justify-center bg-slate-950/90 overflow-hidden pointer-events-none">
+          {(currentImage.thumb || currentImage.medium) && (
+            <img
+              src={currentImage.thumb || currentImage.medium}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover filter blur-md scale-105 opacity-75"
+            />
+          )}
+          <div className="relative z-10 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/55 border border-white/15 backdrop-blur-md">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+            <span className="font-mono text-[11px] uppercase tracking-wider text-white/85">
+              Developing Frame
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
