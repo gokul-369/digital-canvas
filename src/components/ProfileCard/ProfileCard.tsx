@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo } from "react";
+import useTheme from "../../hooks/useTheme";
 
 const DEFAULT_INNER_GRADIENT =
   "linear-gradient(145deg,#60496e8c 0%,#71C4FF44 100%)";
@@ -91,6 +92,8 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
 }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const enterTimerRef = useRef<number | null>(null);
   const leaveRafRef = useRef<number | null>(null);
@@ -496,18 +499,21 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
       )}
       <div ref={shellRef} className="relative z-[1] group">
         <section
-          className="grid relative overflow-hidden"
+          className="grid relative overflow-hidden border border-slate-200/85 dark:border-white/10"
           style={{
             // height: "80svh",
             // maxHeight: "540px",
             aspectRatio: "0.718",
             borderRadius: cardRadius,
             backgroundBlendMode: "color-dodge, normal, normal, normal",
-            boxShadow:
-              "rgba(0, 0, 0, 0.8) calc((var(--pointer-from-left) * 10px) - 3px) calc((var(--pointer-from-top) * 20px) - 6px) 20px -5px",
+            boxShadow: isDark
+              ? "rgba(0, 0, 0, 0.8) calc((var(--pointer-from-left) * 10px) - 3px) calc((var(--pointer-from-top) * 20px) - 6px) 20px -5px"
+              : "rgba(15, 23, 42, 0.14) calc((var(--pointer-from-left) * 10px) - 3px) calc((var(--pointer-from-top) * 20px) - 6px) 24px -6px",
             transition: "transform 1s ease",
             transform: "translateZ(0) rotateX(0deg) rotateY(0deg)",
-            background: "rgba(0, 0, 0, 0.9)",
+            background: isDark
+              ? "rgba(0, 0, 0, 0.9)"
+              : "linear-gradient(155deg, rgba(248, 250, 252, 0.96) 0%, rgba(238, 242, 255, 0.95) 55%, rgba(224, 242, 254, 0.94) 100%)",
             backfaceVisibility: "hidden",
           }}
           onMouseEnter={(e) => {
@@ -530,7 +536,7 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
             className="absolute inset-0"
             style={{
               backgroundImage: "var(--inner-gradient)",
-              backgroundColor: "rgba(0, 0, 0, 0.9)",
+              backgroundColor: isDark ? "rgba(0, 0, 0, 0.9)" : "rgba(248, 250, 252, 0.72)",
               borderRadius: cardRadius,
               display: "grid",
               gridArea: "1 / -1",
@@ -546,7 +552,7 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
             <div
               className="overflow-visible"
               style={{
-                mixBlendMode: "luminosity",
+                mixBlendMode: isDark ? "luminosity" : "normal",
                 transform: "translateZ(2px)",
                 gridArea: "1 / -1",
                 borderRadius: cardRadius,
@@ -573,14 +579,14 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
               />
               {showUserInfo && (
                 <div
-                  className="absolute z-[2] bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 px-2.5 py-2 sm:px-3.5 sm:py-3 flex items-center justify-between gap-2 backdrop-blur-[30px] border border-white/10 pointer-events-auto"
+                  className="absolute z-[2] bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 px-2.5 py-2 sm:px-3.5 sm:py-3 flex items-center justify-between gap-2 backdrop-blur-[30px] border border-slate-200/80 dark:border-white/10 pointer-events-auto shadow-sm dark:shadow-none"
                   style={{
-                    background: "rgba(255, 255, 255, 0.1)",
+                    background: isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(255, 255, 255, 0.82)",
                     borderRadius: "16px",
                   }}
                 >
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-white/10 flex-shrink-0">
+                    <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-slate-200/80 dark:border-white/10 flex-shrink-0">
                       <img
                         className="w-full h-full object-cover rounded-full"
                         src={miniAvatarUrl || avatarUrl}
@@ -600,16 +606,16 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
                       />
                     </div>
                     <div className="flex flex-col items-start gap-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-medium text-white/90 leading-none whitespace-nowrap truncate">
+                      <div className="text-xs sm:text-sm font-medium text-slate-900 dark:text-white/90 leading-none whitespace-nowrap truncate">
                         @{handle}
                       </div>
-                      <div className="text-[11px] sm:text-xs text-white/70 leading-none whitespace-nowrap">
+                      <div className="text-[11px] sm:text-xs text-slate-600 dark:text-white/70 leading-none whitespace-nowrap">
                         {status}
                       </div>
                     </div>
                   </div>
                   <button
-                    className="border border-white/15 bg-white/[0.06] rounded-lg px-2.5 py-2 sm:px-4 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-white/95 cursor-pointer backdrop-blur-[10px] transition-all duration-200 ease-out hover:border-white/40 hover:bg-white/[0.12] hover:-translate-y-px whitespace-nowrap shrink-0"
+                    className="border border-slate-300/80 dark:border-white/15 bg-slate-900/5 dark:bg-white/[0.06] rounded-lg px-2.5 py-2 sm:px-4 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-slate-900 dark:text-white/95 cursor-pointer backdrop-blur-[10px] transition-all duration-200 ease-out hover:border-indigo-400/60 dark:hover:border-white/40 hover:bg-indigo-50/80 dark:hover:bg-white/[0.12] hover:-translate-y-px whitespace-nowrap shrink-0"
                     onClick={handleContactClick}
                     style={{
                       pointerEvents: "auto",
@@ -631,7 +637,7 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
               style={{
                 transform:
                   "translate3d(calc(var(--pointer-from-left) * -6px + 3px), calc(var(--pointer-from-top) * -6px + 3px), 0.1px)",
-                mixBlendMode: "luminosity",
+                mixBlendMode: isDark ? "luminosity" : "normal",
                 gridArea: "1 / -1",
                 borderRadius: cardRadius,
                 pointerEvents: "none",
@@ -645,8 +651,9 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
                   className="font-semibold m-0"
                   style={{
                     fontSize: "min(5svh, 3em)",
-                    backgroundImage:
-                      "linear-gradient(to bottom, #fff, #6f6fbe)",
+                    backgroundImage: isDark
+                      ? "linear-gradient(to bottom, #fff, #6f6fbe)"
+                      : "linear-gradient(to bottom, #0f172a, #4f46e5)",
                     backgroundSize: "1em 1.5em",
                     WebkitTextFillColor: "transparent",
                     backgroundClip: "text",
@@ -666,8 +673,9 @@ const ProfileCardComponent: React.FC<ProfileCardProps> = ({
                     top: "-12px",
                     fontSize: "16px",
                     margin: "0 auto",
-                    backgroundImage:
-                      "linear-gradient(to bottom, #fff, #4a4ac0)",
+                    backgroundImage: isDark
+                      ? "linear-gradient(to bottom, #fff, #4a4ac0)"
+                      : "linear-gradient(to bottom, #334155, #6366f1)",
                     backgroundSize: "1em 1.5em",
                     WebkitTextFillColor: "transparent",
                     backgroundClip: "text",

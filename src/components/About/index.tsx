@@ -1,6 +1,7 @@
 import BlurText from "../../animations/Text/BlurText";
 import type { ThemeClassSet } from "../../types";
 import ProfileCard from "../ProfileCard/ProfileCard";
+import useTheme from "../../hooks/useTheme";
 import ProfilePicture from "../../assets/profile.webp";
 import { bio, educationItems } from "../../data";
 import TextType from "../../animations/Text/TypeWriter";
@@ -35,6 +36,9 @@ const interestPills = [
 ];
 
 function About({ theme: _theme }: { theme?: ThemeClassSet }) {
+  void _theme;
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [startTyping, setStartTyping] = useState(false);
   const [activeTab, setActiveTab] = useState<"me" | "education" | "interests">("me");
 
@@ -68,9 +72,15 @@ function About({ theme: _theme }: { theme?: ThemeClassSet }) {
             onContactClick={() => {
               window.open("https://github.com/gokul-369", "_blank");
             }}
-            behindGlowColor="hsla(245, 90%, 65%, 0.4)"
+            behindGlowColor={
+              isDark ? "hsla(245, 90%, 65%, 0.4)" : "hsla(240, 85%, 70%, 0.22)"
+            }
             behindGlowEnabled
-            innerGradient="linear-gradient(145deg, rgba(99,102,241,0.18) 0%, rgba(168,85,247,0.15) 50%, rgba(56,189,248,0.12) 100%)"
+            innerGradient={
+              isDark
+                ? "linear-gradient(145deg, rgba(99,102,241,0.18) 0%, rgba(168,85,247,0.15) 50%, rgba(56,189,248,0.12) 100%)"
+                : "linear-gradient(145deg, rgba(99,102,241,0.10) 0%, rgba(168,85,247,0.08) 50%, rgba(56,189,248,0.10) 100%)"
+            }
           />
 
           {/* Dossier Status Pill */}

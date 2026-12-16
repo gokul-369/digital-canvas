@@ -40,6 +40,7 @@ interface SunlightMote {
   y: number;
   vx: number;
   vy: number;
+  depth: number;
   radius: number;
   baseAlpha: number;
   rgb: string;
@@ -183,18 +184,33 @@ function InteractiveAmbient({
     ];
 
     const motes: SunlightMote[] = !isDark
-      ? Array.from({ length: moteCount }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.08,
-          vy: -(Math.random() * 0.24 + 0.12),
-          radius: Math.random() * 1.5 + 1.3, // True middle-ground scale (1.3px - 2.8px radius)
-          baseAlpha: Math.random() * 0.25 + 0.38, // Refined luminous presence
-          rgb: lightMoteRGBs[Math.floor(Math.random() * lightMoteRGBs.length)],
-          swaySpeed: Math.random() * 0.7 + 0.5,
-          swayPhase: Math.random() * Math.PI * 2,
-          swayAmplitude: Math.random() * 0.4 + 0.2,
-        }))
+      ? Array.from({ length: moteCount }, (_, idx) => {
+          const isNear = idx < Math.floor(moteCount * 0.18);
+          const isMid = !isNear && idx < Math.floor(moteCount * 0.52);
+          const depth = isNear
+            ? 0.8 + Math.random() * 0.25
+            : isMid
+              ? 0.45 + Math.random() * 0.3
+              : 0.18 + Math.random() * 0.24;
+
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.08,
+            vy: -(Math.random() * 0.24 + 0.12),
+            depth,
+            radius: (isNear ? 2.2 : isMid ? 1.6 : 1.1) + Math.random() * 0.65,
+            baseAlpha: isNear
+              ? Math.random() * 0.2 + 0.5
+              : isMid
+                ? Math.random() * 0.2 + 0.38
+                : Math.random() * 0.18 + 0.26,
+            rgb: lightMoteRGBs[Math.floor(Math.random() * lightMoteRGBs.length)],
+            swaySpeed: Math.random() * 0.7 + 0.5,
+            swayPhase: Math.random() * Math.PI * 2,
+            swayAmplitude: Math.random() * 0.4 + 0.2,
+          };
+        })
       : [];
 
     const handleResize = () => {
@@ -332,41 +348,40 @@ function InteractiveAmbient({
           }
         }
       } else {
-        // RENDER LIGHT MODE: Luminous Sunlight Motes with Shimmer (Fast hardware blit, zero allocations)
+        // RENDER LIGHT MODE: Multi-layer 3D Z-Depth Scroll & Pointer Parallax Motes
         for (let i = 0; i < moteCount; i++) {
           const m = motes[i];
 
           m.y += m.vy * dtScale;
           m.x += (Math.sin(time * 0.001 * m.swaySpeed + m.swayPhase) * m.swayAmplitude + m.vx) * dtScale;
 
-          if (m.y < -m.radius * 2) {
-            m.y = height + m.radius * 2;
-            m.x = Math.random() * width;
-          } else if (m.y > height + m.radius * 2) {
-            m.y = -m.radius * 2;
-            m.x = Math.random() * width;
-          }
-          if (m.x < -m.radius * 2) m.x = width + m.radius * 2;
-          else if (m.x > width + m.radius * 2) m.x = -m.radius * 2;
+          if (m.y < 0) m.y += height;
+          else if (m.y > height) m.y -= height;
+          if (m.x < 0) m.x += width;
+          else if (m.x > width) m.x -= width;
 
-          const dx = mouseX - m.x;
-          const dy = mouseY - m.y;
+          // Match Dark Mode 3D Z-depth scroll & pointer parallax
+          const px = ((m.x + parallaxX * m.depth) % width + width) % width;
+          const py = ((m.y + parallaxY * m.depth - smoothScrollY * 0.08 * m.depth) % height + height) % height;
+
+          const dx = mouseX - px;
+          const dy = mouseY - py;
           const dist = Math.hypot(dx, dy);
           const proximity = Math.max(0, 1 - dist / 150);
 
           const shimmer = Math.sin(time * 0.0018 * m.swaySpeed + m.swayPhase) * 0.12;
-          const alpha = Math.max(0.2, Math.min(0.75, m.baseAlpha + shimmer + proximity * 0.35));
-          const currentRadius = m.radius * (1 + proximity * 0.25);
+          const alpha = Math.max(0.22, Math.min(0.86, m.baseAlpha + shimmer + proximity * 0.38));
+          const currentRadius = m.radius * (1 + proximity * 0.35);
 
-          // Soft delicate sunlight mote with gentle outer aura
+          // Crisp soft outer halo + high-clarity core for daylight depth
           ctx.beginPath();
-          ctx.arc(m.x, m.y, currentRadius * 1.4, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${m.rgb}, ${alpha * 0.22})`;
+          ctx.arc(px, py, currentRadius * (m.depth > 0.75 ? 2.1 : 1.55), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${m.rgb}, ${alpha * (0.16 + proximity * 0.18)})`;
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(m.x, m.y, currentRadius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${m.rgb}, ${alpha * 0.8})`;
+          ctx.arc(px, py, currentRadius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${m.rgb}, ${alpha * 0.85})`;
           ctx.fill();
         }
       }
