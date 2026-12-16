@@ -22,7 +22,7 @@ function Button({
   const styles = {
     primary: `${theme.bgPrimaryAccent} text-white hover:bg-indigo-600`,
     secondary: `bg-gray-200 text-gray-800 hover:bg-gray-300`,
-    tertiary: `${theme.borderSecondary} border ${theme.textPrimary} hover:border-indigo-500 dark:hover:${theme.textPrimary} backdrop-blur-sm`,
+    tertiary: `${theme.borderSecondary} border ${theme.textPrimary} hover:border-indigo-500 dark:hover:text-white backdrop-blur-sm`,
   };
   return (
     <button

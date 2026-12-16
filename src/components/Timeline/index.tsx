@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import type { experience } from "../../types";
 import { HiOutlineCalendar } from "react-icons/hi2";
@@ -45,7 +45,7 @@ const COMPANY_LOGOS: Record<string, string> = {
   "Novac Technology Solutions": novacLogo,
 };
 
-export function CompanyLogo({ company, fallback }: { company: string; fallback: string }) {
+export const CompanyLogo = memo(function CompanyLogo({ company, fallback }: { company: string; fallback: string }) {
   const logoSrc = COMPANY_LOGOS[company];
 
   if (logoSrc) {
@@ -54,15 +54,16 @@ export function CompanyLogo({ company, fallback }: { company: string; fallback: 
         src={logoSrc}
         alt={`${company} logo`}
         loading="lazy"
+        decoding="async"
         className="w-full h-full object-contain"
       />
     );
   }
 
   return <span>{fallback}</span>;
-}
+});
 
-export function TimelineItem({
+export const TimelineItem = memo(function TimelineItem({
   roles,
   company,
 }: {
@@ -165,7 +166,7 @@ export function TimelineItem({
       </div>
     </motion.div>
   );
-}
+});
 
 export function Timeline({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

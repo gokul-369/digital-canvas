@@ -541,6 +541,10 @@ export default function GargantuaReveal({
     }
 
     const animate = () => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       const dt = clampDelta(clock.getDelta());
       elapsed += dt;
@@ -570,13 +574,12 @@ export default function GargantuaReveal({
         if (enterProgress >= 1 && !finished) {
           finished = true;
           cancelAnimationFrame(rafId);
+          rafId = 0;
           onStartEnterRef.current?.();
           onCompleteRef.current();
           return;
         }
       }
-
-      if (reducedMotion && !isEnteringRef.current) return;
 
       material.uniforms.uTime.value = elapsed;
       material.uniforms.uMouse.value.set(smoothMouseX, smoothMouseY);
@@ -587,10 +590,26 @@ export default function GargantuaReveal({
       composer.render();
     };
 
-    rafId = requestAnimationFrame(animate);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!reducedMotion && !finished && !rafId) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("resize", onResize);
@@ -638,7 +657,7 @@ export default function GargantuaReveal({
           <button
             type="button"
             onClick={triggerEnter}
-            className="group relative inline-flex items-center px-5 py-2.5 text-amber-50/95 hover:text-white font-mono text-xs sm:text-sm uppercase tracking-[0.22em] drop-shadow-[0_0_16px_rgba(245,215,175,0.45)] transition-all duration-300 cursor-pointer active:scale-95"
+            className="group relative inline-flex items-center px-5 py-2.5 text-amber-50/95 hover:text-white font-mono text-xs sm:text-sm uppercase tracking-[0.22em] drop-shadow-[0_0_16px_rgba(245,215,175,0.45)] transition-[color,transform,filter] duration-300 motion-reduce:transition-none cursor-pointer active:scale-95"
           >
             <StarDustLayer tone="warm" />
             <span className="relative z-10">

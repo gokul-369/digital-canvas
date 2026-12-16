@@ -27,6 +27,8 @@ function Footer() {
                 <img
                   src={avatar}
                   alt="Gokul"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover grayscale hover:grayscale-0 transition-all duration-300"
                 />
               </div>

@@ -98,6 +98,10 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
 
           {/* Glass Command Dialogue - Smooth Bottom Slide-Up Transition */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="collaborate-dialog-title"
+            data-lenis-prevent
             initial={{ y: "100%", opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
@@ -136,7 +140,10 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
 
             {/* Title & Subtitle */}
             <div className="mt-5">
-              <h3 className="font-space text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h3
+                id="collaborate-dialog-title"
+                className="font-space text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
+              >
                 {emailSent ? "Dispatch Transmitted" : "Send Direct Dispatch"}
               </h3>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
@@ -177,10 +184,14 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
                     className="space-y-4"
                   >
                     <div className="space-y-1">
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">
+                      <label
+                        htmlFor="collaborate-name"
+                        className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium"
+                      >
                         Your Identity
                       </label>
                       <input
+                        id="collaborate-name"
                         required
                         type="text"
                         name="name"
@@ -192,10 +203,14 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">
+                      <label
+                        htmlFor="collaborate-email"
+                        className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium"
+                      >
                         Direct Email
                       </label>
                       <input
+                        id="collaborate-email"
                         required
                         type="email"
                         name="email"
@@ -207,10 +222,14 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">
+                      <label
+                        htmlFor="collaborate-idea"
+                        className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium"
+                      >
                         Inquiry Scope
                       </label>
                       <CustomSelect
+                        id="collaborate-idea"
                         selected={formData.idea}
                         onSelect={(value) =>
                           setFormData({ ...formData, idea: value })
@@ -219,10 +238,14 @@ export default function CollaboratePanel({ isOpen, onClose }: Props) {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">
+                      <label
+                        htmlFor="collaborate-message"
+                        className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium"
+                      >
                         Brief & Objectives
                       </label>
                       <textarea
+                        id="collaborate-message"
                         required
                         rows={3}
                         name="message"

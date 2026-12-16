@@ -241,7 +241,7 @@ function Dashboard({ theme: _theme }: { theme?: ThemeClassSet }) {
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-slate-200/60 dark:border-white/[0.08]">
                 <span className="font-mono text-xs uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold">
-                  // PRODUCTION SYSTEMS & INFRASTRUCTURE
+                  // 06 · PRODUCTION SYSTEMS
                 </span>
                 <span className="font-mono text-[11px] px-3 py-1 rounded-full border border-sky-400/40 bg-sky-500/10 text-sky-600 dark:text-sky-300 font-semibold flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -283,7 +283,7 @@ function Dashboard({ theme: _theme }: { theme?: ThemeClassSet }) {
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-slate-200/60 dark:border-white/[0.08]">
                 <span className="font-mono text-xs uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-semibold">
-                  // 06 · 3D LIBRARY
+                  // 07 · 3D LIBRARY
                 </span>
                 <span className="font-mono text-[11px] px-3 py-1 rounded-full border border-indigo-400/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
@@ -316,12 +316,21 @@ function Dashboard({ theme: _theme }: { theme?: ThemeClassSet }) {
           </SpotlightCard>
         </div>
 
-        {/* CARD 7: Interactive Terminal / Direct Inquiries (Emerald Theme) */}
+        {/* CARD 8: Interactive Terminal / Direct Inquiries (Emerald Theme) */}
         <div className="col-span-1 md:col-span-2 lg:col-span-3">
           <SpotlightCard
+            role="button"
+            tabIndex={0}
+            aria-label="Send Dispatch — Open collaborative inquiry terminal"
             onClick={openCollaborate}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openCollaborate();
+              }
+            }}
             spotlightColor="rgba(16, 185, 129, 0.45)"
-            className="w-full rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl hover:border-emerald-400 hover:shadow-[0_4px_20px_rgba(16,185,129,0.12)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 cursor-pointer transition-all duration-300 select-none overflow-hidden hover:-translate-y-1 group"
+            className="w-full rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl hover:border-emerald-400 hover:shadow-[0_4px_20px_rgba(16,185,129,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 cursor-pointer transition-all duration-300 select-none overflow-hidden hover:-translate-y-1 group"
           >
             <div className="relative z-10 flex items-center gap-5">
               <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-400/40 dark:border-emerald-400/30 text-emerald-600 dark:text-emerald-400 shadow-sm group-hover:scale-105 transition-transform">
@@ -329,7 +338,7 @@ function Dashboard({ theme: _theme }: { theme?: ThemeClassSet }) {
               </div>
               <div>
                 <span className="font-mono text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">
-                  // 07 · INITIATE TRANSMISSION
+                  // 08 · INITIATE TRANSMISSION
                 </span>
                 <h3 className="font-space text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
                   Have a challenging product or architecture in mind?
@@ -344,13 +353,13 @@ function Dashboard({ theme: _theme }: { theme?: ThemeClassSet }) {
             </div>
 
             <div className="relative z-10 flex-shrink-0">
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 text-white font-mono text-xs font-semibold shadow-md shadow-emerald-500/25 group-hover:bg-emerald-500 transition-colors pointer-events-none"
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 text-white font-mono text-xs font-semibold shadow-md shadow-emerald-500/25 group-hover:bg-emerald-500 transition-colors"
               >
                 <span>Send Dispatch</span>
                 <MdArrowRightAlt className="text-base group-hover:translate-x-1 transition-transform" />
-              </button>
+              </span>
             </div>
           </SpotlightCard>
         </div>

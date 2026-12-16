@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { booksList, type BookItem } from "../../data/books";
 import ThreeDBookShelf from "./ThreeDBookShelf";
@@ -27,30 +27,47 @@ export default function BooksSection() {
     };
   }, [selectedBook]);
 
-  const handleSelectPrevBook = () => {
+  const handleSelectPrevBook = useCallback(() => {
     if (!selectedBook) return;
     const idx = booksList.findIndex((b) => b.id === selectedBook.id);
     const newIdx = (idx - 1 + booksList.length) % booksList.length;
     setSelectedBook(booksList[newIdx]);
     setScrollIndex(newIdx);
-  };
+  }, [selectedBook]);
 
-  const handleSelectNextBook = () => {
+  const handleSelectNextBook = useCallback(() => {
     if (!selectedBook) return;
     const idx = booksList.findIndex((b) => b.id === selectedBook.id);
     const newIdx = (idx + 1) % booksList.length;
     setSelectedBook(booksList[newIdx]);
     setScrollIndex(newIdx);
-  };
+  }, [selectedBook]);
 
   const currentBookIndex = selectedBook ? booksList.findIndex((b) => b.id === selectedBook.id) : 0;
 
   // Keyboard navigation: Escape closes foreground book, Space flips, Left/Right arrows switch books or scroll shelf
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.key === "Escape") {
         setSelectedBook(null);
       } else if (e.key === " " && selectedBook) {
+        if (target?.tagName === "BUTTON" || target?.tagName === "A") return;
+        e.preventDefault();
         setIsFlipped((prev) => !prev);
       } else if (e.key === "ArrowRight") {
         if (selectedBook) {
@@ -68,7 +85,7 @@ export default function BooksSection() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedBook]);
+  }, [selectedBook, handleSelectNextBook, handleSelectPrevBook]);
 
   const [maxScroll, setMaxScroll] = useState<number>(() =>
     Math.max(0, booksList.length - (typeof window !== "undefined" && window.innerWidth < 640 ? 1 : 3))
@@ -80,17 +97,17 @@ export default function BooksSection() {
       setMaxScroll(Math.max(0, booksList.length - (isMobile ? 1 : 3)));
     };
     updateMaxScroll();
-    window.addEventListener("resize", updateMaxScroll);
+    window.addEventListener("resize", updateMaxScroll, { passive: true });
     return () => window.removeEventListener("resize", updateMaxScroll);
   }, []);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     setScrollIndex((prev) => Math.max(0, prev - 1));
-  };
+  }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setScrollIndex((prev) => Math.min(maxScroll, prev + 1));
-  };
+  }, [maxScroll]);
 
   return (
     <section
@@ -292,6 +309,7 @@ export default function BooksSection() {
         {selectedBook && (
           <motion.div
             key="workshop-codex-immersive-dossier"
+            data-lenis-prevent="true"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}

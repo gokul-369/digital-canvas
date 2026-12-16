@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { clampDelta, prefersReducedMotion } from '../../utils/threePerf';
 
 export interface LiquidEtherProps {
   mouseForce?: number;
@@ -157,7 +158,7 @@ export default function LiquidEther({
       }
       update() {
         if (!this.clock) return;
-        this.delta = this.clock.getDelta();
+        this.delta = clampDelta(this.clock.getDelta());
         this.time += this.delta;
       }
     }
@@ -204,6 +205,10 @@ export default function LiquidEther({
         this.docTarget?.addEventListener('mouseleave', this._onDocumentLeave);
       }
       dispose() {
+        if (this.timer) {
+          window.clearTimeout(this.timer);
+          this.timer = null;
+        }
         if (this.listenerTarget) {
           this.listenerTarget.removeEventListener('mousemove', this._onMouseMove);
           this.listenerTarget.removeEventListener('touchstart', this._onTouchStart);
@@ -583,6 +588,16 @@ export default function LiquidEther({
         Common.renderer.render(this.scene, this.camera);
         Common.renderer.setRenderTarget(null);
       }
+      dispose() {
+        if (this.geometry) {
+          this.geometry.dispose();
+          this.geometry = null;
+        }
+        if (this.material) {
+          this.material.dispose();
+          this.material = null;
+        }
+      }
     }
 
     class Advection extends ShaderPass {
@@ -632,6 +647,13 @@ export default function LiquidEther({
         if (typeof BFECC === 'boolean') this.uniforms.isBFECC.value = BFECC;
         super.update();
       }
+      dispose() {
+        if (this.line) {
+          this.line.geometry.dispose();
+          (this.line.material as THREE.Material).dispose();
+        }
+        super.dispose();
+      }
     }
 
     class ExternalForce extends ShaderPass {
@@ -679,6 +701,13 @@ export default function LiquidEther({
         uniforms.center.value.set(centerX, centerY);
         uniforms.scale.value.set(cursorSize, cursorSize);
         super.update();
+      }
+      dispose() {
+        if (this.mouse) {
+          this.mouse.geometry.dispose();
+          (this.mouse.material as THREE.Material).dispose();
+        }
+        super.dispose();
       }
     }
 
@@ -957,6 +986,18 @@ export default function LiquidEther({
         const pressure = this.poisson.update({ iterations: this.options.iterations_poisson });
         this.pressure.update({ vel, pressure });
       }
+      dispose() {
+        this.advection?.dispose();
+        this.externalForce?.dispose();
+        this.viscous?.dispose();
+        this.divergence?.dispose();
+        this.poisson?.dispose();
+        this.pressure?.dispose();
+        for (const key in this.fbos) {
+          this.fbos[key]?.dispose();
+          this.fbos[key] = null;
+        }
+      }
     }
 
     class Output {
@@ -996,6 +1037,13 @@ export default function LiquidEther({
       update() {
         this.simulation.update();
         this.render();
+      }
+      dispose() {
+        this.simulation?.dispose();
+        if (this.output) {
+          this.output.geometry.dispose();
+          (this.output.material as THREE.Material).dispose();
+        }
       }
     }
 
@@ -1057,7 +1105,8 @@ export default function LiquidEther({
         rafRef.current = requestAnimationFrame(this._loop);
       }
       start() {
-        if (this.running) return;
+        if (this.running || reducedMotion) return;
+        Common.clock?.getDelta();
         this.running = true;
         this._loop();
       }
@@ -1070,9 +1119,12 @@ export default function LiquidEther({
       }
       dispose() {
         try {
+          this.pause();
           window.removeEventListener('resize', this._resize);
           if (this._onVisibility) document.removeEventListener('visibilitychange', this._onVisibility);
           Mouse.dispose();
+          this.output?.dispose();
+          paletteTex.dispose();
           if (Common.renderer) {
             const canvas = Common.renderer.domElement;
             if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
@@ -1084,13 +1136,14 @@ export default function LiquidEther({
       }
     }
 
+    const reducedMotion = prefersReducedMotion();
     const container = mountRef.current;
     container.style.position = container.style.position || 'relative';
     container.style.overflow = container.style.overflow || 'hidden';
 
     const webgl = new WebGLManager({
       $wrapper: container,
-      autoDemo,
+      autoDemo: reducedMotion ? false : autoDemo,
       autoSpeed,
       autoIntensity,
       takeoverDuration,
@@ -1119,7 +1172,11 @@ export default function LiquidEther({
       if (resolution !== prevRes) sim.resize();
     };
     applyOptionsFromProps();
-    webgl.start();
+    if (reducedMotion) {
+      webgl.render();
+    } else {
+      webgl.start();
+    }
 
     const io = new IntersectionObserver(
       entries => {
@@ -1151,6 +1208,7 @@ export default function LiquidEther({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (resizeRafRef.current) cancelAnimationFrame(resizeRafRef.current);
       if (resizeObserverRef.current) {
         try {
           resizeObserverRef.current.disconnect();

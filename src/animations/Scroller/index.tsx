@@ -1,5 +1,6 @@
 import { motion, useMotionValue, animate } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { prefersReducedMotion } from "../../utils/threePerf";
 
 function ScrollingRow({
   children,
@@ -14,8 +15,10 @@ function ScrollingRow({
   const x = useMotionValue(0);
   const controls = useRef<ReturnType<typeof animate> | null>(null);
   const isHoveredRef = useRef(false);
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
 
   useEffect(() => {
+    if (reducedMotion) return;
     const element = containerRef.current;
     if (!element) return;
 
@@ -38,7 +41,7 @@ function ScrollingRow({
         repeat: Infinity,
       });
 
-      if (!isVisible || isHoveredRef.current) {
+      if (!isVisible || isHoveredRef.current || document.hidden) {
         controls.current?.pause();
       }
     };
@@ -54,7 +57,7 @@ function ScrollingRow({
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
-        if (isVisible && !isHoveredRef.current) {
+        if (isVisible && !isHoveredRef.current && !document.hidden) {
           controls.current?.play();
         } else {
           controls.current?.pause();
@@ -65,12 +68,22 @@ function ScrollingRow({
 
     intersectionObserver.observe(element);
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        controls.current?.pause();
+      } else if (isVisible && !isHoveredRef.current) {
+        controls.current?.play();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
       controls.current?.stop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
     };
-  }, [direction, speed, x]);
+  }, [direction, speed, x, reducedMotion]);
 
   return (
     <div className="relative py-4 w-full overflow-hidden">
@@ -80,7 +93,7 @@ function ScrollingRow({
         style={{
           x,
           width: "max-content",
-          willChange: "transform",
+          willChange: reducedMotion ? "auto" : "transform",
         }}
         onMouseEnter={() => {
           isHoveredRef.current = true;

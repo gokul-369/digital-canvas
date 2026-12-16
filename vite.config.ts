@@ -86,10 +86,21 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ["three"],
-          gsap: ["gsap", "gsap/ScrollTrigger"],
-          motion: ["motion"],
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("/three/")) return "three";
+          if (id.includes("/gsap/")) return "gsap";
+          if (id.includes("/motion/") || id.includes("/framer-motion/")) return "motion";
+          if (id.includes("/lenis/")) return "lenis";
+          if (id.includes("/react-icons/")) return "icons";
+          if (
+            id.includes("/react-router") ||
+            id.includes("/react-dom/") ||
+            id.includes("/react/") ||
+            id.includes("/scheduler/")
+          ) {
+            return "react-vendor";
+          }
         },
       },
     },

@@ -1,4 +1,4 @@
-import { useState, type FC } from "react";
+import { memo, useMemo, useState, type FC } from "react";
 import {
   HiOutlineServerStack,
   HiOutlineShieldCheck,
@@ -118,13 +118,13 @@ function resolveLogo(name: string): LogoDef {
   return { icon: "dokploy" };
 }
 
-export const TechLogo: FC<{ name: string; size?: number; className?: string }> = ({
+export const TechLogo: FC<{ name: string; size?: number; className?: string }> = memo(({
   name,
   size = 16,
   className = "",
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const def = resolveLogo(name);
+  const def = useMemo(() => resolveLogo(name), [name]);
 
   if (def.url && !imgFailed) {
     return (
@@ -134,6 +134,7 @@ export const TechLogo: FC<{ name: string; size?: number; className?: string }> =
         width={size}
         height={size}
         loading="lazy"
+        decoding="async"
         onError={() => setImgFailed(true)}
         style={{ width: size, height: size }}
         className={`object-contain shrink-0 ${def.invertDark ? "dark:invert" : ""} ${className}`}
@@ -165,4 +166,4 @@ export const TechLogo: FC<{ name: string; size?: number; className?: string }> =
     default:
       return <HiOutlineSparkles style={style} className={`text-indigo-500 shrink-0 ${className}`} />;
   }
-};
+});

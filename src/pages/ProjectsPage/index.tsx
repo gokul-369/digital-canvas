@@ -63,6 +63,21 @@ const ProjectsPage: FC = () => {
   // Keyboard navigation listener (Left / Right arrow keys)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.key === "ArrowRight") {
         handleNext();
       } else if (e.key === "ArrowLeft") {
@@ -108,7 +123,8 @@ const ProjectsPage: FC = () => {
             <div className="px-3.5 sm:px-4 py-2 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] backdrop-blur-md text-slate-800 dark:text-slate-200 shadow-sm flex items-center gap-2 sm:gap-2.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-mono text-xs font-bold tracking-wider">
-                PROJECT 0{currentIndex + 1} / 0{projectsList.length}
+                PROJECT {String(currentIndex + 1).padStart(2, "0")} /{" "}
+                {String(projectsList.length).padStart(2, "0")}
               </span>
             </div>
 

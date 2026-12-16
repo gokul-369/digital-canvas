@@ -260,18 +260,63 @@ export default function DistantGargantua({ onClick }: DistantGargantuaProps) {
       targetHoverY = 0;
     };
 
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || rafId || !isVisible || document.hidden) return;
+      clock.getDelta();
+      rafId = requestAnimationFrame(animate);
+    };
+
+    const animate = () => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
+
+      const dt = clampDelta(clock.getDelta());
+      elapsed += dt;
+      smoothHoverX = damp(smoothHoverX, targetHoverX, 6.0, dt);
+      smoothHoverY = damp(smoothHoverY, targetHoverY, 6.0, dt);
+
+      material.uniforms.uTime.value = elapsed;
+      material.uniforms.uHover.value.set(smoothHoverX, smoothHoverY);
+      renderer.render(scene, camera);
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
+        if (isVisible && !document.hidden) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
       },
       { threshold: 0.01 }
     );
     observer.observe(button);
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (isVisible) {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     const onResize = () => {
       const nextSize = container.clientWidth || 144;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
       renderer.setSize(nextSize, nextSize);
+      if (reducedMotion) renderer.render(scene, camera);
     };
 
     button.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -281,25 +326,13 @@ export default function DistantGargantua({ onClick }: DistantGargantuaProps) {
     if (reducedMotion) {
       renderer.render(scene, camera);
     } else {
-      const animate = () => {
-        rafId = requestAnimationFrame(animate);
-        if (!isVisible) return;
-
-        const dt = clampDelta(clock.getDelta());
-        elapsed += dt;
-        smoothHoverX = damp(smoothHoverX, targetHoverX, 6.0, dt);
-        smoothHoverY = damp(smoothHoverY, targetHoverY, 6.0, dt);
-
-        material.uniforms.uTime.value = elapsed;
-        material.uniforms.uHover.value.set(smoothHoverX, smoothHoverY);
-        renderer.render(scene, camera);
-      };
-      rafId = requestAnimationFrame(animate);
+      startLoop();
     }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
       observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       button.removeEventListener("pointermove", onPointerMove);
       button.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("resize", onResize);

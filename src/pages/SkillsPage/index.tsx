@@ -33,7 +33,6 @@ function SkillsPage() {
   useNavigateTop();
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeSkill, setActiveSkill] = useState<SkillItem | null>(null);
 
   const categorizedSkills: SkillItem[] = useMemo(() => {
     const [row1, row2, row3, row4, row5] = skills;
@@ -213,19 +212,12 @@ function SkillsPage() {
             transition={{ duration: 0.18, ease: "easeOut" }}
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full"
           >
-            {filteredSkills.map((skill) => {
-              const isSelected = activeSkill?.name === skill.name;
-              return (
-                <div
-                  key={skill.name}
-                  style={{ isolation: "isolate" }}
-                  onClick={() => setActiveSkill(isSelected ? null : skill)}
-                  className={`group relative flex flex-col justify-between p-5 rounded-3xl border transition-all duration-300 cursor-pointer select-none overflow-hidden bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl hover:-translate-y-1 ${
-                    isSelected
-                      ? "border-indigo-500 ring-2 ring-indigo-500/30 shadow-xl"
-                      : "border-slate-200/80 dark:border-white/10 hover:border-indigo-400/60 hover:shadow-[0_0_30px_rgba(99,102,241,0.22)] shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none"
-                  }`}
-                >
+            {filteredSkills.map((skill) => (
+              <div
+                key={skill.name}
+                style={{ isolation: "isolate" }}
+                className="group relative flex flex-col justify-between p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 hover:border-indigo-400/60 hover:shadow-[0_0_30px_rgba(99,102,241,0.22)] shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-300 select-none overflow-hidden bg-white/70 dark:bg-white/[0.03] backdrop-blur-xl hover:-translate-y-1"
+              >
                   {/* Subtle Liquid Gradient Specular Sheen */}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
@@ -260,8 +252,7 @@ function SkillsPage() {
                     </span>
                   </div>
                 </div>
-              );
-            })}
+            ))}
           </motion.div>
         </AnimatePresence>
 

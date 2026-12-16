@@ -10,6 +10,7 @@ import {
   useCallback,
 } from "react";
 import { gsap } from "gsap";
+import { prefersReducedMotion } from "../../utils/threePerf";
 
 interface TextTypeProps {
   className?: string;
@@ -53,18 +54,20 @@ const TextType = ({
   reverseMode = false,
   ...props
 }: TextTypeProps & React.HTMLAttributes<HTMLElement>) => {
-  const [displayedText, setDisplayedText] = useState("");
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const textArray = useMemo(
+    () => (Array.isArray(text) ? text : [text]),
+    [text],
+  );
+  const [displayedText, setDisplayedText] = useState(() =>
+    reducedMotion ? textArray[0] ?? "" : "",
+  );
   const [currentCharIndex, setCurrentCharIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [currentTextIndex, setCurrentTextIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(!startOnVisible);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const containerRef = useRef<HTMLElement>(null);
-
-  const textArray = useMemo(
-    () => (Array.isArray(text) ? text : [text]),
-    [text],
-  );
 
   const getRandomSpeed = useCallback(() => {
     if (!variableSpeed) return typingSpeed;
@@ -96,23 +99,22 @@ const TextType = ({
   }, [startOnVisible]);
 
   useEffect(() => {
-    if (showCursor && cursorRef.current) {
-      gsap.set(cursorRef.current, { opacity: 1 });
-      const tween = gsap.to(cursorRef.current, {
-        opacity: 0,
-        duration: cursorBlinkDuration,
-        repeat: -1,
-        yoyo: true,
-        ease: "power2.inOut",
-      });
-      return () => {
-        tween.kill();
-      };
-    }
-  }, [showCursor, cursorBlinkDuration]);
+    if (reducedMotion || !showCursor || !cursorRef.current) return;
+    gsap.set(cursorRef.current, { opacity: 1 });
+    const tween = gsap.to(cursorRef.current, {
+      opacity: 0,
+      duration: cursorBlinkDuration,
+      repeat: -1,
+      yoyo: true,
+      ease: "power2.inOut",
+    });
+    return () => {
+      tween.kill();
+    };
+  }, [showCursor, cursorBlinkDuration, reducedMotion]);
 
   useEffect(() => {
-    if (!isVisible) return;
+    if (reducedMotion || !isVisible) return;
 
     let timeout: ReturnType<typeof setTimeout>;
 
@@ -183,6 +185,7 @@ const TextType = ({
     reverseMode,
     variableSpeed,
     onSentenceComplete,
+    reducedMotion,
   ]);
 
   const shouldHideCursor =

@@ -128,6 +128,7 @@ export default function SkillsPyramid() {
                   alt={skill.name}
                   className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110 drop-shadow-sm"
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
 

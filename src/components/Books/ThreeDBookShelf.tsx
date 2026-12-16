@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useCallback, type FC } from "react";
 import * as THREE from "three";
 import { booksList, type BookItem } from "../../data/books";
-import { clampDelta, damp } from "../../utils/threePerf";
+import { clampDelta, damp, getCappedDpr } from "../../utils/threePerf";
 
 interface ThreeDBookShelfProps {
   selectedBook: BookItem | null;
@@ -31,6 +31,9 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
   const bookMeshesRef = useRef<THREE.Group[]>([]);
   const hoveredIndexRef = useRef<number | null>(null);
   const raycaster = useRef<THREE.Raycaster>(new THREE.Raycaster());
+  const scratchPointer = useRef<THREE.Vector2>(new THREE.Vector2());
+  const isSmallRef = useRef<boolean>(typeof window !== "undefined" && window.innerWidth < 640);
+  const isMobileRef = useRef<boolean>(typeof window !== "undefined" && window.innerWidth < 768);
 
   // Horizontal Scroll / Carousel State
   const scrollPosRef = useRef<number>(scrollIndex);
@@ -234,7 +237,7 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(getCappedDpr(width < 768));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -252,8 +255,9 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
     const keySpot = new THREE.DirectionalLight(0xffffff, isDark ? 1.05 : 1.15);
     keySpot.position.set(3.0, 4.0, 4.5);
     keySpot.castShadow = true;
-    keySpot.shadow.mapSize.width = 2048;
-    keySpot.shadow.mapSize.height = 2048;
+    const shadowRes = width < 768 ? 1024 : 2048;
+    keySpot.shadow.mapSize.width = shadowRes;
+    keySpot.shadow.mapSize.height = shadowRes;
     keySpot.shadow.bias = -0.0005;
     scene.add(keySpot);
 
@@ -273,13 +277,21 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
     });
 
     const bookGeo = new THREE.BoxGeometry(BOOK_W, BOOK_H, BOOK_D);
+    const shadowPlaneGeo = new THREE.PlaneGeometry(BOOK_W * 1.05, BOOK_D * 1.5);
+    const shadowPlaneMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const disposableTextures: THREE.Texture[] = [pagesEdgeTex];
+    const disposableMaterials: THREE.Material[] = [pageEdgeMat, shadowPlaneMat];
     const meshes: THREE.Group[] = [];
 
     booksList.forEach((item, idx) => {
       const bookAnchor = new THREE.Group();
 
       // Responsive initial position along the horizontal shelf
-      const isSmall = typeof window !== "undefined" && window.innerWidth < 640;
+      const isSmall = isSmallRef.current;
       const spacing = isSmall ? 1.05 : BOOK_SPACING;
       const defaultX = isSmall ? idx * spacing : (idx - 1.5) * spacing;
       const x = defaultX - scrollIndex * spacing;
@@ -298,6 +310,7 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       // Load authentic published cover image
       const coverTex = texLoader.load(item.coverImage);
       coverTex.colorSpace = THREE.SRGBColorSpace;
+      disposableTextures.push(coverTex);
 
       // Front Cover Material - Vibrant, natural contrast, perfectly legible text with zero blowout
       const frontMat = new THREE.MeshStandardMaterial({
@@ -309,6 +322,7 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
 
       // Spine Material
       const spineTex = createSpineCanvas(item);
+      disposableTextures.push(spineTex);
       const spineMat = new THREE.MeshStandardMaterial({
         map: spineTex,
         roughness: 0.45,
@@ -318,12 +332,14 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
 
       // Back Cover Material
       const backTex = createBackCoverTexture(item);
+      disposableTextures.push(backTex);
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
         roughness: 0.45,
         metalness: 0.02,
         fog: false,
       });
+      disposableMaterials.push(frontMat, spineMat, backMat);
 
       const materials = [
         pageEdgeMat, // right: pages
@@ -340,13 +356,7 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       mesh.userData = { index: idx, book: item };
       bookAnchor.userData = { index: idx, book: item, defaultRot: { rx: leanTiltX, ry: leanYawY, rz: leanRollZ } };
 
-      // Soft contact shadow underneath
-      const shadowPlaneGeo = new THREE.PlaneGeometry(BOOK_W * 1.05, BOOK_D * 1.5);
-      const shadowPlaneMat = new THREE.MeshBasicMaterial({
-        color: 0x000000,
-        transparent: true,
-        opacity: 0.45,
-      });
+      // Soft contact shadow underneath (shared geometry & material)
       const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
       shadowPlane.rotation.x = -Math.PI / 2;
       shadowPlane.position.y = -BOOK_H / 2 + 0.005;
@@ -360,11 +370,29 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
     bookMeshesRef.current = meshes;
 
     // 7. Animation Loop with Frame-Rate-Independent Exponential Damping (zero allocations)
-    let animId: number;
+    let animId = 0;
+    let isVisible = true;
     const clock = new THREE.Clock();
     const scratchTargetPos = new THREE.Vector3();
 
+    const stopLoop = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (animId || !isVisible || document.hidden) return;
+      clock.getDelta();
+      animId = requestAnimationFrame(animate);
+    };
+
     const animate = () => {
+      if (!isVisible || document.hidden) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
 
       const dt = clampDelta(clock.getDelta());
@@ -378,7 +406,8 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       scrollPosRef.current = damp(scrollPosRef.current, scrollTargetRef.current, 7.8, dt);
 
       const alphaPos = 1 - Math.exp(-5.2 * dt);
-      const alphaScale = 1 - Math.exp(-6.2 * dt);
+      const isSmall = isSmallRef.current;
+      const isMobile = isMobileRef.current;
 
       for (let idx = 0; idx < meshes.length; idx++) {
         const anchor = meshes[idx];
@@ -388,14 +417,13 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
 
         if (isSelected) {
           // Responsive 3D layout: upper stage on mobile with plenty of gap above details modal, left-center stage on desktop
-          const isSmall = window.innerWidth < 768;
-          const targetX = isSmall ? 0 : -0.55;
-          const targetY = isSmall ? 0.86 : -0.05;
-          const targetZ = isSmall ? 1.05 : 2.40;
+          const targetX = isMobile ? 0 : -0.55;
+          const targetY = isMobile ? 0.86 : -0.05;
+          const targetZ = isMobile ? 1.05 : 2.40;
           scratchTargetPos.set(targetX, targetY, targetZ);
           anchor.position.lerp(scratchTargetPos, alphaPos);
 
-          const targetScale = isSmall ? 1.15 : 1.40;
+          const targetScale = isMobile ? 1.15 : 1.40;
           anchor.scale.set(
             damp(anchor.scale.x, targetScale, 5.2, dt),
             damp(anchor.scale.y, targetScale, 5.2, dt),
@@ -411,31 +439,24 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
           anchor.rotation.z = damp(anchor.rotation.z, targetRotZ, 6.5, dt);
         } else {
           // When a book is selected, ALL OTHER BOOKS scale smoothly down to 0 so they vanish completely!
-          const isSmall = window.innerWidth < 640;
           const targetScale = activeItem ? 0.0 : isSmall ? 1.22 : 1.0;
           anchor.scale.set(
-            anchor.scale.x + (targetScale - anchor.scale.x) * alphaScale,
-            anchor.scale.y + (targetScale - anchor.scale.y) * alphaScale,
-            anchor.scale.z + (targetScale - anchor.scale.z) * alphaScale
+            damp(anchor.scale.x, targetScale, 6.2, dt),
+            damp(anchor.scale.y, targetScale, 6.2, dt),
+            damp(anchor.scale.z, targetScale, 6.2, dt)
           );
 
           // Horizontal shelf position shifted by scrollPosRef (responsive centering on mobile)
           const spacing = isSmall ? 1.05 : BOOK_SPACING;
           const defaultX = isSmall ? idx * spacing : (idx - 1.5) * spacing;
           const targetX = defaultX - scrollPosRef.current * spacing;
-          let targetY = isSmall ? -0.12 : SHELF_Y;
-          let targetZ = activeItem ? -4.0 : isSmall ? 0.40 : -0.85;
+          const targetY = !activeItem && isHovered ? SHELF_Y + 0.06 : isSmall ? -0.12 : SHELF_Y;
+          const targetZ = activeItem ? -4.0 : !activeItem && isHovered ? -0.68 : isSmall ? 0.40 : -0.85;
 
           const defaultRot = anchor.userData.defaultRot;
-          let targetRotX = defaultRot.rx;
+          const targetRotX = !activeItem && isHovered ? defaultRot.rx - 0.03 : defaultRot.rx;
           const targetRotY = defaultRot.ry;
           const targetRotZ = defaultRot.rz;
-
-          if (!activeItem && isHovered) {
-            targetY = SHELF_Y + 0.06;
-            targetZ = -0.68;
-            targetRotX = defaultRot.rx - 0.03;
-          }
 
           scratchTargetPos.set(targetX, targetY, targetZ);
           anchor.position.lerp(scratchTargetPos, alphaPos);
@@ -448,24 +469,55 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       renderer.render(scene, camera);
     };
 
-    animate();
+    const intObserver = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible && !document.hidden) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { threshold: 0.01 }
+    );
+    intObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (isVisible) {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    startLoop();
 
     // 8. Responsive Resize Handler
     const handleResize = () => {
       if (!container || !camera || !renderer) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      isSmallRef.current = window.innerWidth < 640;
+      isMobileRef.current = window.innerWidth < 768;
       camera.aspect = w / h;
       camera.position.z = getCameraZ(w, h);
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(getCappedDpr(w < 768));
       renderer.setSize(w, h);
     };
 
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      intObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", handleResize);
+      bookGeo.dispose();
+      shadowPlaneGeo.dispose();
+      disposableMaterials.forEach((m) => m.dispose());
+      disposableTextures.forEach((t) => t.dispose());
       renderer.dispose();
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
@@ -494,7 +546,8 @@ export const ThreeDBookShelf: FC<ThreeDBookShelfProps> = ({
       const rect = mountRef.current.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      raycaster.current.setFromCamera(new THREE.Vector2(nx, ny), cameraRef.current);
+      scratchPointer.current.set(nx, ny);
+      raycaster.current.setFromCamera(scratchPointer.current, cameraRef.current);
 
       const hits = raycaster.current.intersectObjects(bookMeshesRef.current, true);
       if (hits.length > 0) {

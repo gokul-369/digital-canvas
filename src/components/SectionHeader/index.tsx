@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion } from "motion/react";
 
 interface SectionHeaderProps {
@@ -8,7 +9,7 @@ interface SectionHeaderProps {
   className?: string;
 }
 
-export default function SectionHeader({
+function SectionHeader({
   tag,
   title,
   accent,
@@ -41,3 +42,5 @@ export default function SectionHeader({
     </motion.div>
   );
 }
+
+export default memo(SectionHeader);

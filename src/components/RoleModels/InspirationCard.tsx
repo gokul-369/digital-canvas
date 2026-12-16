@@ -75,6 +75,7 @@ function InspirationPoster({ item, index }: InspirationPosterProps) {
               item.name === "Peter McKinnon" ? "object-left" : "object-center"
             }`}
             loading="lazy"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
           

@@ -14,14 +14,14 @@ function Home() {
       : ["#cbd5e1", "#e2e8f0", "#e0e7ff"];
 
   return (
-    <div id="#home" className="relative w-full">
+    <main id="home" className="relative w-full">
       {/* Dynamic interactive ambient starfield & aurora background */}
       <InteractiveAmbient variant="home" />
 
       <Hero theme={themeClass} colors={colors} />
       <About theme={themeClass} />
       <Dashboard theme={themeClass} />
-    </div>
+    </main>
   );
 }
 

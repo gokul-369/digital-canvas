@@ -1,6 +1,6 @@
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { scrollToTop } from "../utils/scroll";
-import Home from "../pages/Home";
 
 import Nav from "../components/Nav";
 import ReactLenis, { useLenis } from "lenis/react";
@@ -8,10 +8,6 @@ import { Loader } from "../components/Loader";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
-import { lazy, Suspense, useEffect, useState } from "react";
-import CollaboratePanel from "../components/Collaborate";
-import PortfolioAI from "../components/PortfolioAI";
-import GargantuaReveal from "../components/Reveal/GargantuaReveal";
 import { useAppContext } from "../context/AppContext";
 import Footer from "../components/Footer";
 import CustomCursor from "../components/Cursor";
@@ -19,8 +15,14 @@ import CustomCursor from "../components/Cursor";
 import { manifest } from "./manifest";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { prefersReducedMotion } from "../utils/threePerf";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const Home = lazy(() => import("../pages/Home"));
+const CollaboratePanel = lazy(() => import("../components/Collaborate"));
+const PortfolioAI = lazy(() => import("../components/PortfolioAI"));
+const GargantuaReveal = lazy(() => import("../components/Reveal/GargantuaReveal"));
 
 const Experience = lazy(() => import("../pages/Experience"));
 const SkillsPage = lazy(() => import("../pages/SkillsPage"));
@@ -75,6 +77,12 @@ export function AppRoutes() {
   const [initialSeen] = useState(readGargantuaSeen);
   const [showApp, setShowApp] = useState(initialSeen);
   const [hasEntered, setHasEntered] = useState(initialSeen);
+  const [hasOpenedCollaborate, setHasOpenedCollaborate] = useState(isCollaborateOpen);
+  const reducedMotion = prefersReducedMotion();
+
+  if (isCollaborateOpen && !hasOpenedCollaborate) {
+    setHasOpenedCollaborate(true);
+  }
 
   useEffect(() => {
     if (!initialSeen) {
@@ -86,39 +94,54 @@ export function AppRoutes() {
     <ReactLenis
       root
       options={{
-        duration: 1.15,
+        duration: reducedMotion ? 0 : 1.15,
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
+        smoothWheel: !reducedMotion,
         wheelMultiplier: 0.92,
         touchMultiplier: 1.5,
       }}
     >
       {!hasEntered && (
-        <GargantuaReveal
-          mode="intro"
-          onStartEnter={() => setShowApp(true)}
-          onComplete={() => {
-            markGargantuaSeen();
-            setHasEntered(true);
-          }}
-        />
+        <Suspense fallback={null}>
+          <GargantuaReveal
+            mode="intro"
+            onStartEnter={() => setShowApp(true)}
+            onComplete={() => {
+              markGargantuaSeen();
+              setHasEntered(true);
+            }}
+          />
+        </Suspense>
       )}
       {hasEntered && isGargantuaOpen && (
-        <GargantuaReveal
-          mode="explore"
-          onComplete={closeGargantua}
-        />
+        <Suspense fallback={null}>
+          <GargantuaReveal
+            mode="explore"
+            onComplete={closeGargantua}
+          />
+        </Suspense>
       )}
       {showApp && (
         <>
           <CustomCursor />
           <ScrollSync />
-          <CollaboratePanel isOpen={isCollaborateOpen} onClose={closeCollaborate} />
+          {hasOpenedCollaborate && (
+            <Suspense fallback={null}>
+              <CollaboratePanel isOpen={isCollaborateOpen} onClose={closeCollaborate} />
+            </Suspense>
+          )}
           <Analytics />
           <SpeedInsights />
           <Nav />
           <Routes>
-            <Route path={manifest.home} element={<Home />} />
+            <Route
+              path={manifest.home}
+              element={
+                <Suspense fallback={<Loader />}>
+                  <Home />
+                </Suspense>
+              }
+            />
             <Route
               path={manifest.experience}
               element={
@@ -162,7 +185,9 @@ export function AppRoutes() {
           </Routes>
 
           <Footer />
-          <PortfolioAI />
+          <Suspense fallback={null}>
+            <PortfolioAI />
+          </Suspense>
         </>
       )}
     </ReactLenis>

@@ -4,10 +4,12 @@ import {
   useRef,
   useState,
   useMemo,
+  useCallback,
   type ReactNode,
   Children,
   isValidElement,
 } from "react";
+import { prefersReducedMotion } from "../../utils/threePerf";
 
 type BlurTextProps = {
   text?: string;
@@ -56,11 +58,18 @@ const BlurText: React.FC<BlurTextProps> = ({
   stepDuration = 0.35,
   children,
 }) => {
-  const [inView, setInView] = useState(false);
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const [inView, setInView] = useState(reducedMotion);
+  const [completed, setCompleted] = useState(reducedMotion);
   const ref = useRef<HTMLDivElement>(null);
 
+  const handleComplete = useCallback(() => {
+    setCompleted(true);
+    onAnimationComplete?.();
+  }, [onAnimationComplete]);
+
   useEffect(() => {
-    if (!ref.current) return;
+    if (reducedMotion || !ref.current) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -72,7 +81,7 @@ const BlurText: React.FC<BlurTextProps> = ({
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, [threshold, rootMargin]);
+  }, [threshold, rootMargin, reducedMotion]);
 
   const defaultFrom = useMemo(
     () =>
@@ -112,27 +121,27 @@ const BlurText: React.FC<BlurTextProps> = ({
     return (
       <div ref={ref} className={`blur-text ${className}`}>
         {childArray.map((child, index) => {
-          const spanTransition: Transition = {
-            duration: totalDuration,
-            times,
-            delay: (index * delay) / 1000, // <— stagger
-            ease: easing,
-          };
+          const spanTransition: Transition = reducedMotion
+            ? { duration: 0 }
+            : {
+                duration: totalDuration,
+                times,
+                delay: (index * delay) / 1000, // <— stagger
+                ease: easing,
+              };
 
           return (
             <motion.span
               key={index}
-              initial={fromSnapshot}
+              initial={reducedMotion ? false : fromSnapshot}
               animate={inView ? animateKeyframes : fromSnapshot}
               transition={spanTransition}
               onAnimationComplete={
-                index === childArray.length - 1
-                  ? onAnimationComplete
-                  : undefined
+                index === childArray.length - 1 ? handleComplete : undefined
               }
               style={{
                 display: "inline-block",
-                willChange: inView ? "transform, opacity" : "auto",
+                willChange: inView && !completed ? "transform, opacity" : "auto",
               }}
             >
               {child}
@@ -149,25 +158,27 @@ const BlurText: React.FC<BlurTextProps> = ({
   return (
     <p ref={ref} className={`blur-text ${className} flex flex-wrap`}>
       {elements.map((segment, index) => {
-        const spanTransition: Transition = {
-          duration: totalDuration,
-          times,
-          delay: (index * delay) / 1000,
-          ease: easing,
-        };
+        const spanTransition: Transition = reducedMotion
+          ? { duration: 0 }
+          : {
+              duration: totalDuration,
+              times,
+              delay: (index * delay) / 1000,
+              ease: easing,
+            };
 
         return (
           <motion.span
             key={index}
-            initial={fromSnapshot}
+            initial={reducedMotion ? false : fromSnapshot}
             animate={inView ? animateKeyframes : fromSnapshot}
             transition={spanTransition}
             onAnimationComplete={
-              index === elements.length - 1 ? onAnimationComplete : undefined
+              index === elements.length - 1 ? handleComplete : undefined
             }
             style={{
               display: "inline-block",
-              willChange: inView ? "transform, opacity" : "auto",
+              willChange: inView && !completed ? "transform, opacity" : "auto",
             }}
           >
             {segment === " " ? "\u00A0" : segment}

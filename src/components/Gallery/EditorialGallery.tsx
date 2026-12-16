@@ -19,6 +19,38 @@ const exifData: Record<string, string> = {
   "Bird's watch": "85mm · ƒ/2.8 · 1/1250s · ISO 200",
 };
 
+function handleThumbnailError(
+  e: React.SyntheticEvent<HTMLImageElement>,
+  img: prcocessedimages,
+) {
+  const target = e.currentTarget;
+  const step = target.dataset.fallbackStep;
+  const currentSrcAttr = target.getAttribute("src") || "";
+
+  if (!step) {
+    if (img.medium && currentSrcAttr !== img.medium) {
+      target.dataset.fallbackStep = "medium";
+      target.src = img.medium;
+      return;
+    }
+    if (img.full && currentSrcAttr !== img.full) {
+      target.dataset.fallbackStep = "full";
+      target.src = img.full;
+      return;
+    }
+    target.dataset.fallbackStep = "done";
+    return;
+  }
+
+  if (step === "medium" && img.full && currentSrcAttr !== img.full) {
+    target.dataset.fallbackStep = "full";
+    target.src = img.full;
+    return;
+  }
+
+  target.dataset.fallbackStep = "done";
+}
+
 interface EditorialGalleryProps {
   isImmersive?: boolean;
   onToggleImmersive?: () => void;
@@ -36,6 +68,10 @@ export default function EditorialGallery({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
+  const mainThumbStripRef = useRef<HTMLDivElement | null>(null);
+  const mainThumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const lightboxThumbStripRef = useRef<HTMLDivElement | null>(null);
+  const lightboxThumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Continuous, strictly clamped scroll-driven background opacity:
   // Smoothly fades 1 -> 0 between 10% and 55% of viewport height scrolled,
@@ -134,6 +170,21 @@ export default function EditorialGallery({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.key === "ArrowRight") goToNext();
       if (e.key === "ArrowLeft") goToPrev();
       if (e.key === "Escape") setIsFullscreen(false);
@@ -141,6 +192,31 @@ export default function EditorialGallery({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [goToNext, goToPrev]);
+
+  // Keep the active thumbnail centered in the horizontal strip without scrolling the page
+  useEffect(() => {
+    const centerThumb = (
+      strip: HTMLDivElement | null,
+      thumb: HTMLButtonElement | null,
+    ) => {
+      if (!strip || !thumb) return;
+      const stripRect = strip.getBoundingClientRect();
+      const thumbRect = thumb.getBoundingClientRect();
+      const nextLeft =
+        strip.scrollLeft +
+        (thumbRect.left - stripRect.left) -
+        (stripRect.width / 2 - thumbRect.width / 2);
+      strip.scrollTo({ left: Math.max(0, nextLeft), behavior: "smooth" });
+    };
+
+    centerThumb(mainThumbStripRef.current, mainThumbRefs.current[currentIndex] ?? null);
+    if (isFullscreen) {
+      centerThumb(
+        lightboxThumbStripRef.current,
+        lightboxThumbRefs.current[currentIndex] ?? null,
+      );
+    }
+  }, [currentIndex, isFullscreen]);
 
   // Touch swipe support
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -179,6 +255,7 @@ export default function EditorialGallery({
           <img
             src={bgSlots.slot0}
             alt=""
+            decoding="async"
             onError={(e) => {
               const target = e.currentTarget;
               if (target.src.includes("/assets/medium/")) {
@@ -195,6 +272,7 @@ export default function EditorialGallery({
           <img
             src={bgSlots.slot1}
             alt=""
+            decoding="async"
             onError={(e) => {
               const target = e.currentTarget;
               if (target.src.includes("/assets/medium/")) {
@@ -347,13 +425,21 @@ export default function EditorialGallery({
               </div>
 
               {/* Thumbnail Navigation Strip */}
-              <div className="flex gap-2.5 overflow-x-auto py-2 scrollbar-none">
+              <div
+                ref={mainThumbStripRef}
+                className="flex gap-2.5 overflow-x-auto px-2 py-2 scrollbar-none"
+              >
                 {images.map((img: prcocessedimages, idx: number) => {
                   const isActive = idx === currentIndex;
                   return (
                     <button
                       key={idx}
+                      ref={(el) => {
+                        mainThumbRefs.current[idx] = el;
+                      }}
                       type="button"
+                      aria-label={`View photo ${idx + 1}: ${img.title}`}
+                      aria-current={isActive ? "true" : undefined}
                       onClick={() => {
                         setPrevIndex(currentIndex);
                         setDirection(idx > currentIndex ? "next" : "prev");
@@ -366,10 +452,12 @@ export default function EditorialGallery({
                       }`}
                     >
                       <img
-                        src={img.thumb || img.medium}
+                        src={img.thumb || img.medium || img.full}
                         alt={img.title}
                         className="w-full h-full object-cover"
-                        loading="lazy"
+                        loading={idx < 6 ? "eager" : "lazy"}
+                        decoding="async"
+                        onError={(e) => handleThumbnailError(e, img)}
                       />
                     </button>
                   );
@@ -396,7 +484,7 @@ export default function EditorialGallery({
               {/* Click to Expand Overlay Hint */}
               <div
                 onClick={() => setIsFullscreen(true)}
-                className="absolute bottom-4 right-4 z-10 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-[11px] font-mono text-white/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                className="absolute bottom-4 right-4 z-10 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-[11px] font-mono text-white/85 opacity-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
               >
                 Click to expand ↗
               </div>
@@ -486,6 +574,7 @@ export default function EditorialGallery({
                           <img
                             src={current.thumb || current.medium}
                             alt=""
+                            decoding="async"
                             className="absolute inset-0 w-full h-full object-contain filter blur-xl opacity-60 scale-105"
                           />
                           <div className="relative z-10 flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/70 border border-white/20 shadow-2xl backdrop-blur-xl">
@@ -576,13 +665,21 @@ export default function EditorialGallery({
                   </button>
                 </div>
 
-                <div className="flex justify-center gap-2 overflow-x-auto max-w-full py-1.5 scrollbar-none px-2 sm:px-4">
+                <div
+                  ref={lightboxThumbStripRef}
+                  className="flex justify-center gap-2 overflow-x-auto max-w-full py-2 scrollbar-none px-2 sm:px-4"
+                >
                   {images.map((img: prcocessedimages, idx: number) => {
                     const isActive = idx === currentIndex;
                     return (
                       <button
                         key={idx}
+                        ref={(el) => {
+                          lightboxThumbRefs.current[idx] = el;
+                        }}
                         type="button"
+                        aria-label={`View photo ${idx + 1}: ${img.title}`}
+                        aria-current={isActive ? "true" : undefined}
                         onClick={() => {
                           setPrevIndex(currentIndex);
                           setDirection(idx > currentIndex ? "next" : "prev");
@@ -595,10 +692,12 @@ export default function EditorialGallery({
                         }`}
                       >
                         <img
-                          src={img.thumb || img.medium}
+                          src={img.thumb || img.medium || img.full}
                           alt={img.title}
                           className="w-full h-full object-cover"
-                          loading="lazy"
+                          loading={idx < 6 ? "eager" : "lazy"}
+                          decoding="async"
+                          onError={(e) => handleThumbnailError(e, img)}
                         />
                       </button>
                     );

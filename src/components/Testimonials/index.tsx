@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import ScrollingRow from "../../animations/Scroller";
 import { testimonials } from "../../data";
 import { divideArray } from "../../utils/divideArray";
@@ -5,8 +6,7 @@ import TestimonialCard from "./TestimonialCard";
 import SectionHeader from "../SectionHeader";
 
 function Testimonials() {
-  const testimonialData = testimonials;
-  const [right, left] = divideArray(testimonialData);
+  const [right, left] = useMemo(() => divideArray(testimonials), []);
 
   return (
     <section
@@ -40,4 +40,4 @@ function Testimonials() {
   );
 }
 
-export default Testimonials;
+export default memo(Testimonials);

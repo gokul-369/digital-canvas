@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import gsap from "gsap";
 import type { prcocessedimages } from "../../types";
-import { clampDelta, damp, getCappedDpr } from "../../utils/threePerf";
+import { clampDelta, damp, getCappedDpr, prefersReducedMotion } from "../../utils/threePerf";
 
 interface ThreeDViewportProps {
   currentImage: prcocessedimages;
@@ -140,6 +140,7 @@ export default function ThreeDViewport({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const texCache = texturesCache.current;
 
     const width = container.clientWidth;
     const height = container.clientHeight;
@@ -285,8 +286,10 @@ export default function ThreeDViewport({
       if (!container || !renderer || !camera || !mesh) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(getCappedDpr(w < 768));
       renderer.setSize(w, h);
 
       const pH = 2.0 * Math.tan(((camera.fov * Math.PI) / 180) / 2) * camera.position.z * 1.04;
@@ -297,23 +300,37 @@ export default function ThreeDViewport({
       if (materialRef.current) {
         materialRef.current.uniforms.uPlaneRes.value.set(w, h);
       }
+      renderer.render(scene, camera);
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    const intObserver = new IntersectionObserver(([entry]) => {
-      isVisibleRef.current = entry.isIntersecting;
-    });
-    intObserver.observe(container);
-
     const clock = new THREE.Clock();
     let elapsed = 0;
-    let rafId: number;
+    let rafId = 0;
+    const reducedMotion = prefersReducedMotion();
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || rafId || !isVisibleRef.current || document.hidden) return;
+      clock.getDelta();
+      rafId = requestAnimationFrame(animate);
+    };
 
     const animate = () => {
+      if (!isVisibleRef.current || document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
-      if (isVisibleRef.current && renderer && scene && mesh) {
+      if (renderer && scene && mesh) {
         const dt = clampDelta(clock.getDelta());
         elapsed += dt;
 
@@ -338,20 +355,47 @@ export default function ThreeDViewport({
       }
     };
 
-    rafId = requestAnimationFrame(animate);
+    const intObserver = new IntersectionObserver(([entry]) => {
+      isVisibleRef.current = entry.isIntersecting;
+      if (entry.isIntersecting && !document.hidden) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    });
+    intObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (isVisibleRef.current) {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (reducedMotion) {
+      renderer.render(scene, camera);
+    } else {
+      startLoop();
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       container.removeEventListener("mousemove", handleMouseMove);
       container.removeEventListener("mouseleave", handleMouseLeave);
       resizeObserver.disconnect();
       intObserver.disconnect();
+      gsap.killTweensOf(material.uniforms.uProgress);
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
-      renderer.dispose();
-      geometry.dispose();
+      mesh.geometry.dispose();
       material.dispose();
+      texCache.forEach((tex) => tex.dispose());
+      texCache.clear();
+      renderer.dispose();
     };
   }, []);
 
@@ -405,15 +449,27 @@ export default function ThreeDViewport({
     const nextTex = getTexture(currentImage.medium || currentImage.full, "uImageResNext");
     const currTex = getTexture(prevImage.medium || prevImage.full, "uImageResCurrent");
 
-    materialRef.current.uniforms.uTextureCurrent.value = currTex;
-    materialRef.current.uniforms.uTextureNext.value = nextTex;
-    materialRef.current.uniforms.uDirection.value = direction === "next" ? 1.0 : -1.0;
-    materialRef.current.uniforms.uProgress.value = 0.0;
+    const mat = materialRef.current;
+    mat.uniforms.uTextureCurrent.value = currTex;
+    mat.uniforms.uTextureNext.value = nextTex;
+    mat.uniforms.uDirection.value = direction === "next" ? 1.0 : -1.0;
 
+    if (prefersReducedMotion()) {
+      mat.uniforms.uTextureCurrent.value = nextTex;
+      mat.uniforms.uProgress.value = 0.0;
+      mat.uniforms.uImageResCurrent.value.copy(mat.uniforms.uImageResNext.value);
+      isTransitioningRef.current = false;
+      if (rendererRef.current && sceneRef.current && cameraRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+      return;
+    }
+
+    mat.uniforms.uProgress.value = 0.0;
     isTransitioningRef.current = true;
 
-    gsap.killTweensOf(materialRef.current.uniforms.uProgress);
-    gsap.to(materialRef.current.uniforms.uProgress, {
+    gsap.killTweensOf(mat.uniforms.uProgress);
+    const tween = gsap.to(mat.uniforms.uProgress, {
       value: 1.0,
       duration: 0.75,
       ease: "power2.inOut",
@@ -428,6 +484,10 @@ export default function ThreeDViewport({
         isTransitioningRef.current = false;
       },
     });
+
+    return () => {
+      tween.kill();
+    };
   }, [currentImage, prevImage, direction]);
 
   return (
@@ -443,6 +503,7 @@ export default function ThreeDViewport({
             <img
               src={currentImage.thumb || currentImage.medium}
               alt=""
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover filter blur-md scale-105 opacity-75"
             />
           )}

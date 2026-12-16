@@ -7,9 +7,11 @@ const options = ["Startup MVP", "SaaS Platform", "Portfolio", "Redesign"];
 export default function CustomSelect({
   selected,
   onSelect,
+  id,
 }: {
   selected: string;
   onSelect: (value: string) => void;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -24,11 +26,21 @@ export default function CustomSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape" && open) {
+      e.stopPropagation();
+      setOpen(false);
+    }
+  };
+
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} onKeyDown={handleKeyDown} className="relative w-full">
       {/* Trigger */}
       <button
+        id={id}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         className="w-full flex items-center justify-between
                    bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10
@@ -51,6 +63,8 @@ export default function CustomSelect({
 
       {/* Dropdown */}
       <div
+        role="listbox"
+        aria-hidden={!open}
         className={`absolute left-0 mt-2 w-full
                     rounded-xl border border-slate-200 dark:border-white/10
                     bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl
@@ -58,30 +72,35 @@ export default function CustomSelect({
                     transform transition-all duration-200 origin-top z-30
                     ${
                       open
-                        ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
-                        : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
+                        ? "opacity-100 scale-100 translate-y-0 pointer-events-auto visible"
+                        : "opacity-0 scale-95 -translate-y-2 pointer-events-none invisible"
                     }`}
       >
         {options.map((option) => {
           const isActive = selected === option;
 
           return (
-            <div
+            <button
               key={option}
+              type="button"
+              role="option"
+              aria-selected={isActive}
+              tabIndex={open ? 0 : -1}
               onClick={() => {
                 onSelect(option);
                 setOpen(false);
               }}
-              className="flex items-center justify-between
+              className="w-full text-left flex items-center justify-between
                          px-4 py-3 cursor-pointer
                          text-slate-700 dark:text-white/80 hover:text-slate-900 dark:hover:text-white
                          hover:bg-slate-100 dark:hover:bg-white/10
+                         focus:outline-none focus:bg-slate-100 dark:focus:bg-white/10
                          transition"
             >
               <span>{option}</span>
 
               {isActive && <HiCheck size={16} className="text-indigo-600 dark:text-white/70" />}
-            </div>
+            </button>
           );
         })}
       </div>

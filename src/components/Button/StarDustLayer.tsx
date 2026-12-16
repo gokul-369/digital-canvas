@@ -42,19 +42,19 @@ export function StarDustLayer({ tone = "cosmic" }: StarDustLayerProps) {
       {/* Diffused borderless nebula cloud behind the text */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-full blur-md opacity-75 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
+        className="pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-full blur-md opacity-75 group-hover:opacity-100 group-hover:scale-110 transition-[opacity,transform] duration-500 motion-reduce:transition-none transform-gpu"
         style={nebulaStyle}
       />
 
       {/* Tapered comet-dust trail & glowing star nucleus beneath the label */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-2 right-2 bottom-0.5 h-[1.5px] opacity-80 group-hover:opacity-100 group-hover:left-0 group-hover:right-0 transition-all duration-500"
+        className="pointer-events-none absolute left-2 right-2 bottom-0.5 h-[1.5px] opacity-80 group-hover:opacity-100 group-hover:scale-x-110 transition-[opacity,transform] duration-500 motion-reduce:transition-none transform-gpu origin-center"
         style={{ background: tailGradient }}
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-1 bottom-[1px] w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,244,224,0.9)] group-hover:right-[-2px] group-hover:scale-125 transition-all duration-500"
+        className="pointer-events-none absolute right-1 bottom-[1px] w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,244,224,0.9)] group-hover:translate-x-[3px] group-hover:scale-125 transition-transform duration-500 motion-reduce:transition-none transform-gpu"
       />
 
       {/* Free-floating stardust motes (unclipped, no bounding box) */}

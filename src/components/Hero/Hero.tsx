@@ -111,7 +111,7 @@ function Hero({ theme, colors }: HeroProps) {
   }, []);
 
   return (
-    <section ref={heroSectionRef} id={"home"} className="h-dvh relative w-full bg-transparent overflow-hidden [perspective:900px]">
+    <section ref={heroSectionRef} className="min-h-dvh relative w-full bg-transparent overflow-hidden [perspective:900px]">
       {/* LiquidEther with smooth feathered bottom dissolve & pointer/scroll parallax */}
       <div
         ref={parallaxBgRef}
@@ -141,13 +141,17 @@ function Hero({ theme, colors }: HeroProps) {
 
       <DistantGargantua onClick={openGargantua} />
 
-      <div ref={parallaxContentRef} className="absolute inset-0 flex items-center justify-center will-change-transform transform-gpu [transform-style:preserve-3d]">
+      <div
+        ref={parallaxContentRef}
+        className="relative min-h-dvh w-full flex flex-col items-center justify-between pt-16 pb-20 md:pb-10 pointer-events-none will-change-transform transform-gpu [transform-style:preserve-3d]"
+      >
+        <div aria-hidden="true" className="flex-1" />
         {/* main hero content physically passes behind/around camera in 3D as camera flies toward Gargantua */}
-        <main
+        <div
           className={`content flex flex-col gap-4 sm:gap-6 px-5 sm:px-8 lg:px-44 transition-[opacity,transform] duration-500 ease-in motion-reduce:transition-none will-change-transform transform-gpu ${
             isGargantuaOpen
               ? "opacity-0 [transform:translate3d(-48px,28px,360px)] pointer-events-none"
-              : "opacity-100 [transform:translate3d(0,0,0)]"
+              : "opacity-100 [transform:translate3d(0,0,0)] pointer-events-auto"
           }`}
         >
           <BlurText
@@ -157,20 +161,20 @@ function Hero({ theme, colors }: HeroProps) {
             direction="top"
           >
             <div
-              className={`lg:text-lg text-xs tracking-widest uppercase font-thin ${theme.textPrimary}`}
+              className={`lg:text-lg text-xs tracking-widest uppercase font-normal ${theme.textPrimary}`}
               dangerouslySetInnerHTML={{ __html: hero.title }}
             />
           </BlurText>
           <Fade variant="fade-up" delay={300} className={"mt-2 text-center"}>
-            <h3
+            <h1
               className={`${theme.headerGradient} bg-clip-text text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-sacramento font-normal tracking-normal text-transparent leading-[1.45] md:leading-[1.6] py-4 sm:py-6 px-2 sm:px-4 -my-3 sm:-my-4 inline-block overflow-visible`}
             >
               {hero.punchLine}
-            </h3>
+            </h1>
 
-            <h4 className={`mt-4 lg:text-lg text-xs ${theme.textSecondary}`}>
+            <p className={`mt-4 lg:text-lg text-xs font-bold tracking-tight ${theme.textSecondary}`}>
               {hero.shortDescription}
-            </h4>
+            </p>
           </Fade>
           <Fade variant="fade-up" delay={500} className={"text-center"}>
             <div
@@ -194,13 +198,20 @@ function Hero({ theme, colors }: HeroProps) {
               />
             </div>
           </Fade>
-        </main>
+        </div>
 
-        <HashLink to={"/#about"} scroll={scrollWithLenis}>
-          <IoChevronDownOutline
-            className={`absolute bottom-20 md:bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce z-20 ${theme.textPrimary}`}
-          />
-        </HashLink>
+        <div className="flex-1 flex items-end justify-center pt-6">
+          <HashLink
+            to={"/#about"}
+            scroll={scrollWithLenis}
+            aria-label="Scroll to about section"
+            className="pointer-events-auto z-20 p-2"
+          >
+            <IoChevronDownOutline
+              className={`animate-bounce ${theme.textPrimary}`}
+            />
+          </HashLink>
+        </div>
       </div>
     </section>
   );

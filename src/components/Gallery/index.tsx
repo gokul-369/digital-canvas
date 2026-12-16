@@ -256,18 +256,21 @@ function Gallery({
       });
     };
 
-    el.addEventListener("mousemove", handler, { passive: true });
-    el.addEventListener("mouseleave", () => {
+    const handleMouseLeave = () => {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
       setShowPreview((prev) => (prev ? false : prev));
-    });
+    };
+
+    el.addEventListener("mousemove", handler, { passive: true });
+    el.addEventListener("mouseleave", handleMouseLeave, { passive: true });
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       el.removeEventListener("mousemove", handler);
+      el.removeEventListener("mouseleave", handleMouseLeave);
     };
   }, []);
 

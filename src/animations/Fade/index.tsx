@@ -28,6 +28,7 @@ function Fade({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(REDUCED_MOTION);
+  const [settled, setSettled] = useState(REDUCED_MOTION);
 
   useEffect(() => {
     if (REDUCED_MOTION) return;
@@ -58,8 +59,13 @@ function Fade({
   return (
     <div
       ref={ref}
+      onTransitionEnd={(e) => {
+        if (e.target === ref.current && visible) setSettled(true);
+      }}
       style={{ transitionDelay: visible ? `${delay}ms` : "0ms" }}
-      className={`transition-[opacity,transform] duration-700 ease-out will-change-[opacity,transform] transform-gpu ${
+      className={`transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none transform-gpu ${
+        !settled ? "will-change-[opacity,transform]" : ""
+      } ${
         visible ? "opacity-100 translate-x-0 translate-y-0" : hiddenClass
       } ${className}`}
     >

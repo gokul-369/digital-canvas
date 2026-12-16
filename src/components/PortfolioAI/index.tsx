@@ -121,6 +121,24 @@ export default function PortfolioAI() {
   const { isMobileDockOpen } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [isBookInspectOpen, setIsBookInspectOpen] = useState(() =>
+    typeof document !== "undefined"
+      ? document.body.classList.contains("book-inspect-open")
+      : false,
+  );
+
+  useEffect(() => {
+    const syncBookInspect = () => {
+      setIsBookInspectOpen(document.body.classList.contains("book-inspect-open"));
+    };
+    syncBookInspect();
+    const observer = new MutationObserver(syncBookInspect);
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -223,7 +241,7 @@ export default function PortfolioAI() {
       };
 
       if (!res.ok || !data.ok || !data.reply) {
-        throw new Error(data.error || "Unable to reach Gokul AI.");
+        throw new Error(data.error || "Unable to reach Helios AI.");
       }
 
       const id = `ex-${Date.now()}`;
@@ -282,6 +300,9 @@ export default function PortfolioAI() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Helios AI Assistant"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -389,6 +410,7 @@ export default function PortfolioAI() {
                                 onClick={() =>
                                   setActiveIndex((i) => Math.max(0, i - 1))
                                 }
+                                aria-label="Previous response"
                                 className="p-0.5 disabled:opacity-30"
                               >
                                 <HiOutlineChevronLeft className="h-3 w-3" />
@@ -404,6 +426,7 @@ export default function PortfolioAI() {
                                     Math.min(history.length - 1, i + 1),
                                   )
                                 }
+                                aria-label="Next response"
                                 className="p-0.5 disabled:opacity-30"
                               >
                                 <HiOutlineChevronRight className="h-3 w-3" />
@@ -414,6 +437,7 @@ export default function PortfolioAI() {
                             type="button"
                             onClick={handleCopy}
                             title="Copy"
+                            aria-label={copied ? "Copied response" : "Copy response"}
                             className="rounded-full p-1.5 text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                           >
                             {copied ? (
@@ -543,6 +567,7 @@ export default function PortfolioAI() {
                         type="button"
                         onClick={() => setIsOpen(false)}
                         title="Dismiss (Esc)"
+                        aria-label="Dismiss Helios AI"
                         className="rounded-full p-1.5 text-slate-400 transition hover:text-slate-700 dark:hover:text-white"
                       >
                         <HiOutlineXMark className="h-4 w-4" />
@@ -566,12 +591,12 @@ export default function PortfolioAI() {
 
       {/* Lightweight Floating Trigger with Shortcut Tooltip */}
       <AnimatePresence>
-        {!isOpen && !(isMobileViewport && isMobileDockOpen) && (
+        {!isOpen && !isBookInspectOpen && !(isMobileViewport && isMobileDockOpen) && (
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="group fixed bottom-5 left-4 z-40 md:left-auto md:bottom-6 md:right-6"
+            className="helios-ai-trigger group fixed bottom-5 left-4 z-40 md:left-auto md:bottom-6 md:right-6"
           >
             {/* Hover Tooltip */}
             <div className="pointer-events-none absolute bottom-full left-0 mb-2 hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/70 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-700 opacity-0 shadow-lg backdrop-blur-xl transition-all duration-200 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 dark:border-white/15 dark:bg-slate-900/90 dark:text-slate-200 md:left-auto md:right-0 sm:flex">

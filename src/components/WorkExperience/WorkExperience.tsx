@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { workExperiences } from "../../data";
 import { groupExperiencesByCompany } from "../../utils/groupByCompany";
@@ -140,7 +140,7 @@ const cockpitMetadata: Record<string, CompanyCockpitMeta> = {
 };
 
 export default function WorkExperience() {
-  const groupedExperiences = groupExperiencesByCompany(workExperiences);
+  const groupedExperiences = useMemo(() => groupExperiencesByCompany(workExperiences), []);
   const [selectedCompanyIdx, setSelectedCompanyIdx] = useState(0);
   const [activeRoleIdx, setActiveRoleIdx] = useState(0);
   const [viewMode, setViewMode] = useState<"timeline" | "cockpit">("timeline");
@@ -421,9 +421,6 @@ export default function WorkExperience() {
                         <h4 className="font-space text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                           {currentRole.role}
                         </h4>
-                        <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                          {currentRole.duration}
-                        </p>
                       </div>
                     </div>
 
