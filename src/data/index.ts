@@ -207,8 +207,7 @@ export const skills: skill[][] = [
     },
     {
       name: "Redux Saga",
-      imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/reduxsaga.svg",
+      imagePath: "https://cdn.simpleicons.org/reduxsaga/999999",
     },
     {
       name: "Tailwind",
@@ -227,8 +226,7 @@ export const skills: skill[][] = [
     },
     {
       name: "Zod",
-      imagePath:
-        "	https://zod.dev/_next/image?url=%2Flogo%2Flogo-glow.png&w=256&q=100", // your imported logo
+      imagePath: "https://cdn.simpleicons.org/zod/3E67B1",
     },
   ],
 
@@ -306,7 +304,7 @@ export const skills: skill[][] = [
     {
       name: "IIS",
       imagePath:
-        "https://images.seeklogo.com/logo-png/48/1/microsoft-iis-logo-png_seeklogo-484624.png", // your imported logo
+        "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg",
     },
     {
       name: "Express",
@@ -316,7 +314,7 @@ export const skills: skill[][] = [
     {
       name: "SignalR",
       imagePath:
-        "	https://dotnet.microsoft.com/blob-assets/images/illustrations/swimlane-azure-signalr-logo.svg", // your imported logo
+        "https://dotnet.microsoft.com/blob-assets/images/illustrations/swimlane-azure-signalr-logo.svg",
     },
   ],
 
@@ -335,7 +333,7 @@ export const skills: skill[][] = [
     {
       name: "MCP",
       imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/express.svg",
+        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/mcp.svg",
     },
     {
       name: "Ollama",
@@ -348,12 +346,12 @@ export const skills: skill[][] = [
         "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/huggingface.svg",
     },
     {
-      name: "linux",
+      name: "Linux",
       imagePath:
         "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg",
     },
     {
-      name: "mac OS",
+      name: "macOS",
       imagePath:
         "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/apple/apple-original.svg",
     },

@@ -24,72 +24,92 @@ interface SkillItem {
 const DOMAIN_CATEGORIES = [
   { id: "all", label: "All Stack", icon: IoLayersOutline },
   { id: "frontend", label: "Frontend & UI Systems", icon: IoSparklesOutline },
-  { id: "core", label: "Languages & Runtime", icon: IoTerminalOutline },
+  { id: "core", label: "Core & Tooling", icon: IoTerminalOutline },
   { id: "cloud", label: "Cloud & DevOps", icon: IoCubeOutline },
   { id: "data_ai", label: "Data, Realtime & AI", icon: IoFlashOutline },
 ] as const;
+
+const SKILL_META: Record<
+  string,
+  Pick<SkillItem, "category" | "categoryLabel" | "tier">
+> = {
+  // Frontend & UI
+  HTML: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Core Architecture" },
+  CSS: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Core Architecture" },
+  SCSS: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Core Architecture" },
+  Vite: { category: "frontend", categoryLabel: "Frontend Tooling", tier: "Daily Driver" },
+  React: { category: "frontend", categoryLabel: "Frontend Architecture", tier: "Daily Driver" },
+  "Next.js": { category: "frontend", categoryLabel: "Frontend Architecture", tier: "Daily Driver" },
+  Redux: { category: "frontend", categoryLabel: "Frontend Architecture", tier: "Daily Driver" },
+  "Redux Saga": { category: "frontend", categoryLabel: "Frontend Architecture", tier: "Core Architecture" },
+  Tailwind: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Daily Driver" },
+  "Styled Components": { category: "frontend", categoryLabel: "Frontend & UI", tier: "Core Architecture" },
+  jQuery: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Ecosystem" },
+  Zod: { category: "frontend", categoryLabel: "Frontend & UI", tier: "Core Architecture" },
+
+  // Core, Runtime & Tooling
+  JavaScript: { category: "core", categoryLabel: "Core & Runtime", tier: "Daily Driver" },
+  TypeScript: { category: "core", categoryLabel: "Core & Runtime", tier: "Daily Driver" },
+  "Node.js": { category: "core", categoryLabel: "Core & Runtime", tier: "Daily Driver" },
+  Bun: { category: "core", categoryLabel: "Core & Runtime", tier: "Ecosystem" },
+  Express: { category: "core", categoryLabel: "Backend & Runtime", tier: "Core Architecture" },
+  Git: { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  GitHub: { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  "VS Code": { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  NPM: { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  Jest: { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  Postman: { category: "core", categoryLabel: "Engineering Tooling", tier: "Daily Driver" },
+  macOS: { category: "core", categoryLabel: "OS & Environment", tier: "Daily Driver" },
+
+  // Cloud & DevOps
+  Docker: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Daily Driver" },
+  Vercel: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Scale & Infra" },
+  Jenkins: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Scale & Infra" },
+  GCP: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Scale & Infra" },
+  Nginx: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Scale & Infra" },
+  IIS: { category: "cloud", categoryLabel: "Cloud & Infra", tier: "Scale & Infra" },
+  "GitHub Actions": { category: "cloud", categoryLabel: "CI/CD & DevOps", tier: "Daily Driver" },
+  Linux: { category: "cloud", categoryLabel: "OS & Infra", tier: "Scale & Infra" },
+
+  // Data, Realtime & AI
+  MongoDB: { category: "data_ai", categoryLabel: "Database Systems", tier: "Core Architecture" },
+  Mongoose: { category: "data_ai", categoryLabel: "Database Systems", tier: "Core Architecture" },
+  SignalR: { category: "data_ai", categoryLabel: "Realtime Systems", tier: "Core Architecture" },
+  MCP: { category: "data_ai", categoryLabel: "AI & LLM Systems", tier: "Daily Driver" },
+  Ollama: { category: "data_ai", categoryLabel: "AI & LLM Systems", tier: "Daily Driver" },
+  "Hugging Face": { category: "data_ai", categoryLabel: "AI & LLM Systems", tier: "Core Architecture" },
+};
+
+const LIGHT_INVERT_ICONS = new Set(["Express", "Ollama"]);
+const DARK_INVERT_ICONS = new Set(["GitHub", "Vercel", "macOS", "MCP"]);
+
+function getSkillIconToneClass(name: string): string {
+  if (LIGHT_INVERT_ICONS.has(name)) return "invert dark:invert-0";
+  if (DARK_INVERT_ICONS.has(name)) return "dark:invert";
+  return "";
+}
 
 function SkillsPage() {
   useNavigateTop();
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
 
   const categorizedSkills: SkillItem[] = useMemo(() => {
-    const [row1, row2, row3, row4, row5] = skills;
-    const list: SkillItem[] = [];
-
-    row1?.forEach((s) => {
-      list.push({
-        name: s.name,
-        imagePath: s.imagePath,
-        category: "core",
-        categoryLabel: "Core & Runtime",
-        tier: s.name === "TypeScript" || s.name === "JavaScript" ? "Daily Driver" : "Core Architecture",
-      });
-    });
-
-    row2?.forEach((s) => {
-      list.push({
-        name: s.name,
-        imagePath: s.imagePath,
-        category: "frontend",
-        categoryLabel: "Frontend Architecture",
-        tier: s.name === "React" || s.name === "Next.js" ? "Daily Driver" : "Core Architecture",
-      });
-    });
-
-    row3?.forEach((s) => {
-      const isCloud = s.name === "GitHub Actions" || s.name === "Docker";
-      list.push({
-        name: s.name,
-        imagePath: s.imagePath,
-        category: isCloud ? "cloud" : "core",
-        categoryLabel: isCloud ? "CI/CD & DevOps" : "Engineering Tooling",
-        tier: "Daily Driver",
-      });
-    });
-
-    row4?.forEach((s) => {
-      list.push({
-        name: s.name,
-        imagePath: s.imagePath,
-        category: "cloud",
-        categoryLabel: "Cloud & Infra",
-        tier: "Scale & Infra",
-      });
-    });
-
-    row5?.forEach((s) => {
-      list.push({
-        name: s.name,
-        imagePath: s.imagePath,
-        category: "data_ai",
-        categoryLabel: "Data & AI Systems",
-        tier: s.name.includes("Ollama") || s.name.includes("MCP") ? "Daily Driver" : "Core Architecture",
-      });
-    });
-
-    return list;
+    return skills.flatMap((row) =>
+      row.map((s) => {
+        const meta = SKILL_META[s.name] ?? {
+          category: "core" as const,
+          categoryLabel: "Engineering Tooling",
+          tier: "Core Architecture" as const,
+        };
+        return {
+          name: s.name,
+          imagePath: s.imagePath,
+          ...meta,
+        };
+      }),
+    );
   }, []);
 
   const filteredSkills = useMemo(() => {
@@ -232,12 +252,24 @@ function SkillsPage() {
                   {/* Icon & Title */}
                   <div className="relative z-10 flex flex-col items-center my-3">
                     <div className="relative h-12 w-12 flex items-center justify-center p-2 rounded-2xl bg-slate-50/90 dark:bg-white/[0.05] border border-slate-200/60 dark:border-white/10 group-hover:scale-110 group-hover:border-indigo-400/40 transition-all duration-300 shadow-sm">
-                      <img
-                        src={skill.imagePath}
-                        alt={skill.name}
-                        className="h-full w-full object-contain"
-                        loading="lazy"
-                      />
+                      {failedIcons[skill.name] ? (
+                        <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
+                          {skill.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      ) : (
+                        <img
+                          src={skill.imagePath}
+                          alt={skill.name}
+                          className={`h-full w-full object-contain ${getSkillIconToneClass(skill.name)}`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={() =>
+                            setFailedIcons((prev) =>
+                              prev[skill.name] ? prev : { ...prev, [skill.name]: true },
+                            )
+                          }
+                        />
+                      )}
                     </div>
 
                     <h4 className="mt-3 font-space text-sm font-bold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors text-center">

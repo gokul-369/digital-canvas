@@ -14,33 +14,92 @@ const CATEGORIES = [
   { id: "all", label: "All Stack" },
   { id: "languages", label: "Core Languages" },
   { id: "frontend", label: "Frontend & UI" },
-  { id: "backend", label: "Databases & Realtime" },
+  { id: "backend", label: "Backend, Data & AI" },
   { id: "devops", label: "DevOps & Cloud" },
   { id: "tooling", label: "Tooling & APIs" },
 ] as const;
 
+const SKILL_PYRAMID_META: Record<
+  string,
+  Pick<CategorizedSkill, "category" | "categoryLabel">
+> = {
+  // Core Languages & Runtime
+  JavaScript: { category: "languages", categoryLabel: "Core Language" },
+  TypeScript: { category: "languages", categoryLabel: "Core Language" },
+  "Node.js": { category: "languages", categoryLabel: "Runtime" },
+  Bun: { category: "languages", categoryLabel: "Runtime" },
+
+  // Frontend & UI
+  HTML: { category: "frontend", categoryLabel: "Frontend" },
+  CSS: { category: "frontend", categoryLabel: "Frontend" },
+  SCSS: { category: "frontend", categoryLabel: "Frontend" },
+  Vite: { category: "frontend", categoryLabel: "Frontend Tooling" },
+  React: { category: "frontend", categoryLabel: "Frontend" },
+  "Next.js": { category: "frontend", categoryLabel: "Frontend" },
+  Redux: { category: "frontend", categoryLabel: "State Mgmt" },
+  "Redux Saga": { category: "frontend", categoryLabel: "State Mgmt" },
+  Tailwind: { category: "frontend", categoryLabel: "Styling" },
+  "Styled Components": { category: "frontend", categoryLabel: "Styling" },
+  jQuery: { category: "frontend", categoryLabel: "Frontend" },
+  Zod: { category: "frontend", categoryLabel: "Validation" },
+
+  // Backend, Data & AI
+  Express: { category: "backend", categoryLabel: "Backend" },
+  SignalR: { category: "backend", categoryLabel: "Realtime" },
+  MongoDB: { category: "backend", categoryLabel: "Database" },
+  Mongoose: { category: "backend", categoryLabel: "Database" },
+  MCP: { category: "backend", categoryLabel: "AI & LLM" },
+  Ollama: { category: "backend", categoryLabel: "AI & LLM" },
+  "Hugging Face": { category: "backend", categoryLabel: "AI & LLM" },
+
+  // DevOps & Cloud
+  Docker: { category: "devops", categoryLabel: "DevOps / Cloud" },
+  Vercel: { category: "devops", categoryLabel: "DevOps / Cloud" },
+  Jenkins: { category: "devops", categoryLabel: "CI/CD" },
+  GCP: { category: "devops", categoryLabel: "DevOps / Cloud" },
+  Nginx: { category: "devops", categoryLabel: "DevOps / Cloud" },
+  IIS: { category: "devops", categoryLabel: "DevOps / Cloud" },
+  "GitHub Actions": { category: "devops", categoryLabel: "CI/CD" },
+  Linux: { category: "devops", categoryLabel: "OS / Infra" },
+
+  // Tooling & APIs
+  Git: { category: "tooling", categoryLabel: "Tooling" },
+  GitHub: { category: "tooling", categoryLabel: "Tooling" },
+  "VS Code": { category: "tooling", categoryLabel: "Tooling" },
+  NPM: { category: "tooling", categoryLabel: "Tooling" },
+  Jest: { category: "tooling", categoryLabel: "Testing" },
+  Postman: { category: "tooling", categoryLabel: "API Tooling" },
+  macOS: { category: "tooling", categoryLabel: "OS / Env" },
+};
+
+const LIGHT_INVERT_ICONS = new Set(["Express", "Ollama"]);
+const DARK_INVERT_ICONS = new Set(["GitHub", "Vercel", "macOS", "MCP"]);
+
+function getSkillIconToneClass(name: string): string {
+  if (LIGHT_INVERT_ICONS.has(name)) return "invert dark:invert-0";
+  if (DARK_INVERT_ICONS.has(name)) return "dark:invert";
+  return "";
+}
+
 export default function SkillsPyramid() {
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
 
   const allSkills: CategorizedSkill[] = useMemo(() => {
-    const categoryMap: Array<{ id: CategorizedSkill["category"]; label: string }> = [
-      { id: "languages", label: "Core Language" },
-      { id: "frontend", label: "Frontend" },
-      { id: "tooling", label: "Tooling" },
-      { id: "devops", label: "DevOps / Cloud" },
-      { id: "backend", label: "Database / Realtime" },
-    ];
-
-    return skills.flatMap((row, rowIndex) => {
-      const cat = categoryMap[rowIndex] || categoryMap[0];
-      return row.map((skill) => ({
-        name: skill.name,
-        imagePath: skill.imagePath,
-        category: cat.id,
-        categoryLabel: cat.label,
-      }));
-    });
+    return skills.flatMap((row) =>
+      row.map((skill) => {
+        const meta = SKILL_PYRAMID_META[skill.name] ?? {
+          category: "tooling" as const,
+          categoryLabel: "Tooling",
+        };
+        return {
+          name: skill.name,
+          imagePath: skill.imagePath,
+          ...meta,
+        };
+      }),
+    );
   }, []);
 
   const filteredSkills = useMemo(() => {
@@ -123,13 +182,24 @@ export default function SkillsPyramid() {
               <div className="pointer-events-none absolute inset-0 rounded-2xl bg-indigo-500/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
               <div className="relative h-10 w-10 md:h-11 md:w-11 flex items-center justify-center mb-2.5">
-                <img
-                  src={skill.imagePath}
-                  alt={skill.name}
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110 drop-shadow-sm"
-                  loading="lazy"
-                  decoding="async"
-                />
+                {failedIcons[skill.name] ? (
+                  <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
+                    {skill.name.slice(0, 2).toUpperCase()}
+                  </span>
+                ) : (
+                  <img
+                    src={skill.imagePath}
+                    alt={skill.name}
+                    className={`h-full w-full object-contain transition-transform duration-300 group-hover:scale-110 drop-shadow-sm ${getSkillIconToneClass(skill.name)}`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() =>
+                      setFailedIcons((prev) =>
+                        prev[skill.name] ? prev : { ...prev, [skill.name]: true },
+                      )
+                    }
+                  />
+                )}
               </div>
 
               <span className="font-space text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors text-center">
