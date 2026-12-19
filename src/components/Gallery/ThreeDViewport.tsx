@@ -8,6 +8,7 @@ interface ThreeDViewportProps {
   currentImage: prcocessedimages;
   prevImage: prcocessedimages | null;
   direction?: "next" | "prev";
+  paused?: boolean;
   className?: string;
   onImageClick?: () => void;
 }
@@ -114,10 +115,68 @@ const fragmentShader = `
   }
 `;
 
+interface TextureLoadOptions {
+  cache: Map<string, THREE.Texture>;
+  loader: THREE.TextureLoader;
+  url: string;
+  fallbackUrl?: string;
+  materialRef: React.RefObject<THREE.ShaderMaterial | null>;
+  targetUniform?: "uImageResCurrent" | "uImageResNext";
+  onReady?: () => void;
+}
+
+function loadTextureWithFallback({
+  cache,
+  loader,
+  url,
+  fallbackUrl,
+  materialRef,
+  targetUniform,
+  onReady,
+}: TextureLoadOptions): THREE.Texture {
+  const applyDimensions = (img: HTMLImageElement | undefined) => {
+    if (img?.width && img?.height && materialRef.current && targetUniform) {
+      materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
+    }
+    onReady?.();
+  };
+
+  const existing = cache.get(url);
+  if (existing) {
+    applyDimensions(existing.image as HTMLImageElement | undefined);
+    return existing;
+  }
+
+  const tex = loader.load(
+    url,
+    (loaded) => {
+      applyDimensions(loaded.image as HTMLImageElement | undefined);
+    },
+    undefined,
+    () => {
+      if (fallbackUrl && fallbackUrl !== url) {
+        loader.load(fallbackUrl, (fallbackLoaded) => {
+          tex.image = fallbackLoaded.image;
+          tex.needsUpdate = true;
+          applyDimensions(fallbackLoaded.image as HTMLImageElement | undefined);
+        });
+      } else {
+        onReady?.();
+      }
+    },
+  );
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  cache.set(url, tex);
+  return tex;
+}
+
 export default function ThreeDViewport({
   currentImage,
   prevImage,
   direction = "next",
+  paused = false,
   className = "",
   onImageClick,
 }: ThreeDViewportProps) {
@@ -128,6 +187,7 @@ export default function ThreeDViewport({
   const meshRef = useRef<THREE.Mesh | null>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const texturesCache = useRef<Map<string, THREE.Texture>>(new Map());
+  const initialImageRef = useRef(currentImage);
 
   const mouseRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 });
   const mouseUvRef = useRef({ x: 0.5, y: 0.5 });
@@ -168,59 +228,22 @@ export default function ThreeDViewport({
     rendererRef.current = renderer;
 
     const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin("anonymous");
 
     const markInitialReady = () => {
       renderer.domElement.style.opacity = "1";
       setIsInitialLoaded(true);
     };
 
-    const getTexture = (url: string, targetUniform?: "uImageResCurrent" | "uImageResNext") => {
-      if (texturesCache.current.has(url)) {
-        const cached = texturesCache.current.get(url)!;
-        const img = cached.image as HTMLImageElement | undefined;
-        if (img?.width && img?.height && materialRef.current && targetUniform) {
-          materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-          if (targetUniform === "uImageResCurrent") markInitialReady();
-        }
-        return cached;
-      }
-      const tex = loader.load(
-        url,
-        (loaded) => {
-          const img = loaded.image as HTMLImageElement | undefined;
-          if (img?.width && img?.height && materialRef.current && targetUniform) {
-            materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-          }
-          if (targetUniform === "uImageResCurrent") markInitialReady();
-        },
-        undefined,
-        () => {
-          // Automatic fallback if medium fails to load
-          if (url.includes("/assets/medium/")) {
-            const fallbackUrl = url.replace("/assets/medium/", "/assets/full/");
-            loader.load(fallbackUrl, (fallbackLoaded) => {
-              tex.image = fallbackLoaded.image;
-              tex.needsUpdate = true;
-              const img = fallbackLoaded.image as HTMLImageElement | undefined;
-              if (img?.width && img?.height && materialRef.current && targetUniform) {
-                materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-              }
-              if (targetUniform === "uImageResCurrent") markInitialReady();
-            });
-          } else if (targetUniform === "uImageResCurrent") {
-            markInitialReady();
-          }
-        }
-      );
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
-      texturesCache.current.set(url, tex);
-      return tex;
-    };
-
-    const initialTex = getTexture(currentImage.medium || currentImage.full, "uImageResCurrent");
+    const firstImg = initialImageRef.current;
+    const initialTex = loadTextureWithFallback({
+      cache: texturesCache.current,
+      loader,
+      url: firstImg.medium || firstImg.full,
+      fallbackUrl: firstImg.full,
+      materialRef,
+      targetUniform: "uImageResCurrent",
+      onReady: markInitialReady,
+    });
 
     // Exact camera frustum matching without horizontal stretching
     const vFov = (camera.fov * Math.PI) / 180;
@@ -401,53 +424,26 @@ export default function ThreeDViewport({
 
   // Animate texture transition on image change with liquid 3D wave (spot-on parameters preserved)
   useEffect(() => {
-    if (!materialRef.current || !prevImage) return;
+    if (!materialRef.current || !prevImage || paused) return;
 
     const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin("anonymous");
 
-    const getTexture = (url: string, targetUniform: "uImageResCurrent" | "uImageResNext") => {
-      if (texturesCache.current.has(url)) {
-        const cached = texturesCache.current.get(url)!;
-        const img = cached.image as HTMLImageElement | undefined;
-        if (img?.width && img?.height && materialRef.current) {
-          materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-        }
-        return cached;
-      }
-      const tex = loader.load(
-        url,
-        (loaded) => {
-          const img = loaded.image as HTMLImageElement | undefined;
-          if (img?.width && img?.height && materialRef.current) {
-            materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-          }
-        },
-        undefined,
-        () => {
-          // Automatic fallback if medium fails to load
-          if (url.includes("/assets/medium/")) {
-            const fallbackUrl = url.replace("/assets/medium/", "/assets/full/");
-            loader.load(fallbackUrl, (fallbackLoaded) => {
-              tex.image = fallbackLoaded.image;
-              tex.needsUpdate = true;
-              const img = fallbackLoaded.image as HTMLImageElement | undefined;
-              if (img?.width && img?.height && materialRef.current) {
-                materialRef.current.uniforms[targetUniform].value.set(img.width, img.height);
-              }
-            });
-          }
-        }
-      );
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
-      texturesCache.current.set(url, tex);
-      return tex;
-    };
-
-    const nextTex = getTexture(currentImage.medium || currentImage.full, "uImageResNext");
-    const currTex = getTexture(prevImage.medium || prevImage.full, "uImageResCurrent");
+    const nextTex = loadTextureWithFallback({
+      cache: texturesCache.current,
+      loader,
+      url: currentImage.medium || currentImage.full,
+      fallbackUrl: currentImage.full,
+      materialRef,
+      targetUniform: "uImageResNext",
+    });
+    const currTex = loadTextureWithFallback({
+      cache: texturesCache.current,
+      loader,
+      url: prevImage.medium || prevImage.full,
+      fallbackUrl: prevImage.full,
+      materialRef,
+      targetUniform: "uImageResCurrent",
+    });
 
     const mat = materialRef.current;
     mat.uniforms.uTextureCurrent.value = currTex;
@@ -488,7 +484,7 @@ export default function ThreeDViewport({
     return () => {
       tween.kill();
     };
-  }, [currentImage, prevImage, direction]);
+  }, [currentImage, prevImage, direction, paused]);
 
   return (
     <div

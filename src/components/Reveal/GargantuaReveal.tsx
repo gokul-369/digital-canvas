@@ -136,7 +136,7 @@ const fragmentShader = `
   }
 
   // Smooth Keplerian FBM noise (20s seamless cycle, spiral winding 1.15) -> silky warped light ribbons
-  float sampleDiskNoise(float logR, float angle, float omega) {
+  float sampleDiskNoise(float logR, float angle, float omega, float proximity) {
     float cycle = 20.0;
     float phaseA = fract(uTime / cycle);
     float phaseB = fract(phaseA + 0.5);
@@ -148,8 +148,10 @@ const fragmentShader = `
     float angB = angle + 0.78 * logR + omega * tB;
 
     // Balanced radial vs angular scale breaks uniform CG rings into natural Interstellar dust clouds
-    vec3 coordA = vec3(logR * 3.8, cos(angA) * 2.45, sin(angA) * 2.45);
-    vec3 coordB = vec3(logR * 3.8, cos(angB) * 2.45, sin(angB) * 2.45);
+    float radialScale = mix(2.5, 3.8, proximity);
+    float angScale = mix(1.85, 2.45, proximity);
+    vec3 coordA = vec3(logR * radialScale, cos(angA) * angScale, sin(angA) * angScale);
+    vec3 coordB = vec3(logR * radialScale, cos(angB) * angScale, sin(angB) * angScale);
 
     // Organic domain warp for irregular smoky wisps
     vec3 warpA = vec3(
@@ -163,22 +165,25 @@ const fragmentShader = `
       noise3(coordB + vec3(4.1, 6.7, 1.9))
     );
 
-    vec3 curlA = coordA + 1.15 * (warpA - 0.5);
-    vec3 curlB = coordB + 1.15 * (warpB - 0.5);
+    float warpAmt = mix(0.48, 1.15, proximity);
+    vec3 curlA = coordA + warpAmt * (warpA - 0.5);
+    vec3 curlB = coordB + warpAmt * (warpB - 0.5);
 
     // Secondary curl + fine dark ink-filament ridge for Interstellar curled smoke eddies
     float ridgeA = smoothstep(0.03, 0.30, abs(noise3(curlA * 2.6) - 0.5));
     float ridgeB = smoothstep(0.03, 0.30, abs(noise3(curlB * 2.6) - 0.5));
 
-    float nA = (fbm3(curlA) * 0.65 + noise3(curlA * 2.1) * 0.35) * (0.68 + 0.32 * ridgeA);
-    float nB = (fbm3(curlB) * 0.65 + noise3(curlB * 2.1) * 0.35) * (0.68 + 0.32 * ridgeB);
+    float fineWeight = mix(0.14, 0.35, proximity);
+    float ridgeWeight = mix(0.12, 0.32, proximity);
+    float nA = (fbm3(curlA) * (1.0 - fineWeight) + noise3(curlA * 2.1) * fineWeight) * (1.0 - ridgeWeight + ridgeWeight * ridgeA);
+    float nB = (fbm3(curlB) * (1.0 - fineWeight) + noise3(curlB * 2.1) * fineWeight) * (1.0 - ridgeWeight + ridgeWeight * ridgeB);
 
     float blend = abs(phaseA * 2.0 - 1.0);
     return mix(nA, nB, blend);
   }
 
   // Equatorial plane (y = 0) accretion disk evaluation matching jonasjavier.dev
-  vec4 evaluateDisk(vec3 hitPos, vec3 rayDir, float uRs) {
+  vec4 evaluateDisk(vec3 hitPos, vec3 rayDir, float uRs, float proximity) {
     float r = length(hitPos.xz);
     float rIn = 1.46 * uRs;
     float rOut = 25.0 * uRs;
@@ -193,7 +198,7 @@ const fragmentShader = `
     float omega = 1.95 * pow(r / uRs, -1.25);
 
     // Balanced wispy eddies + warm smoky umber lanes (no black holes/spots, not overly flat)
-    float rawTurb = sampleDiskNoise(logR, angle, omega);
+    float rawTurb = sampleDiskNoise(logR, angle, omega, proximity);
 
     float streaks = smoothstep(0.18, 0.78, rawTurb);
     float lightBand = mix(0.32, 1.32, streaks);
@@ -227,8 +232,9 @@ const fragmentShader = `
     float falloff = pow(1.0 - tEdge, 1.05);
     float opacity = smoothstep(0.0, 0.025, t) * (1.0 - smoothstep(0.68, 0.98, tEdge)) * (0.82 + 0.18 * streaks);
 
-    // Continuous luminous warped light disk with visible outer wings
-    vec3 finalCol = baseCol * lightBand * boost * falloff * 1.04;
+    // Continuous luminous warped light disk with subtle inner photon-ring crispness as camera closes in
+    float photonRim = exp(-pow((r - rIn) / (0.24 * uRs), 2.0)) * (0.22 * proximity);
+    vec3 finalCol = baseCol * lightBand * boost * falloff * 1.04 + hotCream * photonRim;
 
     return vec4(finalCol, clamp(opacity, 0.0, 0.99));
   }
@@ -244,6 +250,7 @@ const fragmentShader = `
     float arriveFlight = 1.0 - arriveEase;
     float recede = pow(uExit, 1.85);
     float remoteFrac = clamp(arriveFlight + recede, 0.0, 1.0);
+    float proximity = 1.0 - remoteFrac;
 
     // Match jonasjavier.dev ~5.5° upward-right sweep + frame-dragging roll on plunge
     float roll = 0.095 + plunge * 0.24 - remoteFrac * 0.06;
@@ -342,7 +349,7 @@ const fragmentShader = `
         if ((yCur > 0.0 && yNext <= 0.0) || (yCur < 0.0 && yNext >= 0.0)) {
           float tHit = yCur / (yCur - yNext);
           vec3 hit = mix(pos, nextPos, tHit);
-          vec4 d = evaluateDisk(hit, nextDir, uRs);
+          vec4 d = evaluateDisk(hit, nextDir, uRs, proximity);
           if (d.a > 0.001) {
             float lowerSoft = 1.0 - 0.16 * smoothstep(-0.04, -0.20, uv.y) * smoothstep(0.0, -3.5, hit.z);
             color += (1.0 - alpha) * d.rgb * d.a * lowerSoft;
@@ -563,13 +570,19 @@ export default function GargantuaReveal({
         );
       }
 
+      const arriveEase = 1 - Math.pow(1 - Math.min(Math.max(arriveProgress, 0), 1), 3);
+      const exitEase = modeRef.current === "explore" ? Math.pow(enterProgress, 1.85) : 0;
+      const flightProximity = modeRef.current === "explore" ? arriveEase * (1 - exitEase) : 1;
+      let nextBloomStrength = 0.34 + (0.62 - 0.34) * flightProximity;
+      renderer.toneMappingExposure = 0.85 + (0.98 - 0.85) * flightProximity;
+
       if (isEnteringRef.current) {
         const speed = modeRef.current === "explore" ? 1.15 : 0.68;
         enterProgress = Math.min(1, enterProgress + dt * speed);
 
         // Ramp bloom subtly during horizon crossing, then settle cleanly into #010103 void
         const flashCurve = Math.sin(Math.min(enterProgress / 0.8, 1) * Math.PI);
-        bloomPass.strength = 0.62 + flashCurve * 0.52;
+        nextBloomStrength += flashCurve * 0.52;
 
         if (enterProgress >= 1 && !finished) {
           finished = true;
@@ -580,6 +593,7 @@ export default function GargantuaReveal({
           return;
         }
       }
+      bloomPass.strength = nextBloomStrength;
 
       material.uniforms.uTime.value = elapsed;
       material.uniforms.uMouse.value.set(smoothMouseX, smoothMouseY);

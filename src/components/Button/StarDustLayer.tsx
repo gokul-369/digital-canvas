@@ -49,12 +49,12 @@ export function StarDustLayer({ tone = "cosmic" }: StarDustLayerProps) {
       {/* Tapered comet-dust trail & glowing star nucleus beneath the label */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-2 right-2 bottom-0.5 h-[1.5px] opacity-80 group-hover:opacity-100 group-hover:scale-x-110 transition-[opacity,transform] duration-500 motion-reduce:transition-none transform-gpu origin-center"
+        className="pointer-events-none absolute left-2 right-2 bottom-0.5 h-[1.5px] opacity-80 group-hover:opacity-100 group-hover:scale-x-105 transition-[opacity,transform] duration-500 motion-reduce:transition-none transform-gpu origin-right"
         style={{ background: tailGradient }}
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-1 bottom-[1px] w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,244,224,0.9)] group-hover:translate-x-[3px] group-hover:scale-125 transition-transform duration-500 motion-reduce:transition-none transform-gpu"
+        className="pointer-events-none absolute right-2 bottom-[2.75px] w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,244,224,0.9)] translate-x-1/2 translate-y-1/2 group-hover:scale-125 transition-transform duration-500 motion-reduce:transition-none transform-gpu"
       />
 
       {/* Free-floating stardust motes (unclipped, no bounding box) */}

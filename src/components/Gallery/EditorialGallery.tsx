@@ -19,6 +19,16 @@ const exifData: Record<string, string> = {
   "Bird's watch": "85mm · ƒ/2.8 · 1/1250s · ISO 200",
 };
 
+const prefetchedUrls = new Set<string>();
+
+function prefetchOnce(url?: string) {
+  if (!url || prefetchedUrls.has(url)) return;
+  prefetchedUrls.add(url);
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+}
+
 function handleThumbnailError(
   e: React.SyntheticEvent<HTMLImageElement>,
   img: prcocessedimages,
@@ -64,7 +74,7 @@ export default function EditorialGallery({
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isFullImageLoaded, setIsFullImageLoaded] = useState(false);
+  const [loadedFrameKey, setLoadedFrameKey] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bgRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -103,69 +113,80 @@ export default function EditorialGallery({
   // Two persistent slots for ultra-smooth 60fps full-screen background crossfade with zero jitter
   const [bgSlots, setBgSlots] = useState<{
     activeSlot: 0 | 1;
-    slot0: string;
-    slot1: string;
+    slot0: { src: string; fallback: string };
+    slot1: { src: string; fallback: string };
   }>({
     activeSlot: 0,
-    slot0: images[0]?.medium || images[0]?.full || images[0]?.thumb || "",
-    slot1: "",
+    slot0: {
+      src: images[0]?.medium || images[0]?.full || images[0]?.thumb || "",
+      fallback: images[0]?.full || images[0]?.thumb || "",
+    },
+    slot1: { src: "", fallback: "" },
   });
 
   const total = images.length;
   const current = images[currentIndex];
   const previous = prevIndex !== null ? images[prevIndex] : null;
+  const currentFrameKey = `${currentIndex}-${isFullscreen ? "fs" : "inline"}`;
+  const isFullImageLoaded = loadedFrameKey === currentFrameKey;
 
-  // Preload initial frames and adjacent frames for instant zero-black-screen transitions
+  // Prefetch only the next frame on demand (the active <img>/viewport already fetches current)
   useEffect(() => {
-    const indicesToPreload = [
-      0,
-      1,
-      2,
-      (currentIndex + 1) % total,
-      (currentIndex - 1 + total) % total,
-    ];
-    indicesToPreload.forEach((idx) => {
-      const item = images[idx];
-      if (!item) return;
-      if (item.thumb) {
-        const thumbImg = new Image();
-        thumbImg.crossOrigin = "anonymous";
-        thumbImg.src = item.thumb;
-      }
-      const mainSrc = item.medium || item.full;
-      if (mainSrc) {
-        const mainImg = new Image();
-        mainImg.crossOrigin = "anonymous";
-        mainImg.src = mainSrc;
-      }
-    });
-  }, [currentIndex, total]);
+    const currentItem = images[currentIndex];
+    const nextItem = images[(currentIndex + 1) % total];
 
-  useEffect(() => {
-    setIsFullImageLoaded(false);
-    const nextSrc = current?.medium || current?.full || current?.thumb || "";
+    if (isFullscreen) {
+      const currentUrl = currentItem?.full || currentItem?.medium;
+      if (currentUrl) prefetchedUrls.add(currentUrl);
+      prefetchOnce(nextItem?.full || nextItem?.medium);
+    } else {
+      const currentUrl = currentItem?.medium || currentItem?.full;
+      if (currentUrl) prefetchedUrls.add(currentUrl);
+      prefetchOnce(nextItem?.medium || nextItem?.full);
+    }
+  }, [currentIndex, total, isFullscreen]);
+
+  const syncBgSlot = useCallback((idx: number) => {
+    const item = images[idx];
+    const nextSlot = {
+      src: item?.medium || item?.full || item?.thumb || "",
+      fallback: item?.full || item?.thumb || "",
+    };
     setBgSlots((prev) => {
       if (prev.activeSlot === 0) {
-        if (prev.slot0 === nextSrc) return prev;
-        return { activeSlot: 1, slot0: prev.slot0, slot1: nextSrc };
-      } else {
-        if (prev.slot1 === nextSrc) return prev;
-        return { activeSlot: 0, slot0: nextSrc, slot1: prev.slot1 };
+        if (prev.slot0.src === nextSlot.src) return prev;
+        return { activeSlot: 1, slot0: prev.slot0, slot1: nextSlot };
       }
+      if (prev.slot1.src === nextSlot.src) return prev;
+      return { activeSlot: 0, slot0: nextSlot, slot1: prev.slot1 };
     });
-  }, [currentIndex, isFullscreen, current]);
+  }, []);
+
+  const closeFullscreen = useCallback(() => {
+    setIsFullscreen(false);
+    syncBgSlot(currentIndex);
+  }, [currentIndex, syncBgSlot]);
+
+  const selectIndex = useCallback(
+    (nextIndex: number, nextDirection?: "next" | "prev") => {
+      if (nextIndex === currentIndex) return;
+      setPrevIndex(currentIndex);
+      setDirection(nextDirection ?? (nextIndex > currentIndex ? "next" : "prev"));
+      setCurrentIndex(nextIndex);
+      if (!isFullscreen) {
+        syncBgSlot(nextIndex);
+      }
+    },
+    [currentIndex, isFullscreen, syncBgSlot],
+  );
 
   const goToNext = useCallback(() => {
-    setPrevIndex(currentIndex);
-    setDirection("next");
-    setCurrentIndex((prev) => (prev + 1) % total);
-  }, [currentIndex, total]);
+    selectIndex((currentIndex + 1) % total, "next");
+  }, [currentIndex, total, selectIndex]);
 
   const goToPrev = useCallback(() => {
-    setPrevIndex(currentIndex);
-    setDirection("prev");
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  }, [currentIndex, total]);
+    selectIndex((currentIndex - 1 + total) % total, "prev");
+  }, [currentIndex, total, selectIndex]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -187,11 +208,11 @@ export default function EditorialGallery({
 
       if (e.key === "ArrowRight") goToNext();
       if (e.key === "ArrowLeft") goToPrev();
-      if (e.key === "Escape") setIsFullscreen(false);
+      if (e.key === "Escape") closeFullscreen();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goToNext, goToPrev]);
+  }, [goToNext, goToPrev, closeFullscreen]);
 
   // Keep the active thumbnail centered in the horizontal strip without scrolling the page
   useEffect(() => {
@@ -251,15 +272,20 @@ export default function EditorialGallery({
         <div className="absolute inset-0 bg-slate-950 dark:bg-[#030712]" />
 
         {/* Slot 0 - MacBook style shallow blur */}
-        {bgSlots.slot0 && (
+        {bgSlots.slot0.src && (
           <img
-            src={bgSlots.slot0}
+            src={bgSlots.slot0.src}
             alt=""
             decoding="async"
             onError={(e) => {
               const target = e.currentTarget;
-              if (target.src.includes("/assets/medium/")) {
-                target.src = target.src.replace("/assets/medium/", "/assets/full/");
+              if (
+                !target.dataset.fallbackUsed &&
+                bgSlots.slot0.fallback &&
+                target.getAttribute("src") !== bgSlots.slot0.fallback
+              ) {
+                target.dataset.fallbackUsed = "1";
+                target.src = bgSlots.slot0.fallback;
               }
             }}
             className={`absolute inset-0 w-full h-full object-cover filter blur-[22px] sm:blur-[26px] scale-105 saturate-125 contrast-110 brightness-95 dark:brightness-80 transition-opacity duration-700 ease-out ${
@@ -268,15 +294,20 @@ export default function EditorialGallery({
           />
         )}
         {/* Slot 1 - MacBook style shallow blur */}
-        {bgSlots.slot1 && (
+        {bgSlots.slot1.src && (
           <img
-            src={bgSlots.slot1}
+            src={bgSlots.slot1.src}
             alt=""
             decoding="async"
             onError={(e) => {
               const target = e.currentTarget;
-              if (target.src.includes("/assets/medium/")) {
-                target.src = target.src.replace("/assets/medium/", "/assets/full/");
+              if (
+                !target.dataset.fallbackUsed &&
+                bgSlots.slot1.fallback &&
+                target.getAttribute("src") !== bgSlots.slot1.fallback
+              ) {
+                target.dataset.fallbackUsed = "1";
+                target.src = bgSlots.slot1.fallback;
               }
             }}
             className={`absolute inset-0 w-full h-full object-cover filter blur-[22px] sm:blur-[26px] scale-105 saturate-125 contrast-110 brightness-95 dark:brightness-80 transition-opacity duration-700 ease-out ${
@@ -440,11 +471,7 @@ export default function EditorialGallery({
                       type="button"
                       aria-label={`View photo ${idx + 1}: ${img.title}`}
                       aria-current={isActive ? "true" : undefined}
-                      onClick={() => {
-                        setPrevIndex(currentIndex);
-                        setDirection(idx > currentIndex ? "next" : "prev");
-                        setCurrentIndex(idx);
-                      }}
+                      onClick={() => selectIndex(idx)}
                       className={`relative flex-shrink-0 w-12 h-12 rounded-xl overflow-hidden border transition-all cursor-pointer ${
                         isActive
                           ? "border-indigo-500 ring-2 ring-indigo-400/50 scale-105"
@@ -455,7 +482,11 @@ export default function EditorialGallery({
                         src={img.thumb || img.medium || img.full}
                         alt={img.title}
                         className="w-full h-full object-cover"
-                        loading={idx < 6 ? "eager" : "lazy"}
+                        loading={
+                          idx === currentIndex || idx === (currentIndex + 1) % total
+                            ? "eager"
+                            : "lazy"
+                        }
                         decoding="async"
                         onError={(e) => handleThumbnailError(e, img)}
                       />
@@ -477,6 +508,7 @@ export default function EditorialGallery({
                 currentImage={current}
                 prevImage={previous}
                 direction={direction}
+                paused={isFullscreen}
                 className="w-full h-full"
                 onImageClick={() => setIsFullscreen(true)}
               />
@@ -500,7 +532,7 @@ export default function EditorialGallery({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-10 select-none"
-              onClick={() => setIsFullscreen(false)}
+              onClick={closeFullscreen}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
@@ -522,7 +554,7 @@ export default function EditorialGallery({
                 <div className="flex items-center gap-1.5 sm:gap-3">
                   <button
                     type="button"
-                    onClick={() => setIsFullscreen(false)}
+                    onClick={closeFullscreen}
                     className="p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer ml-1"
                     aria-label="Close fullscreen"
                   >
@@ -589,23 +621,22 @@ export default function EditorialGallery({
                         </div>
                       )}
 
-                      {/* Main Optimized Responsive Image */}
+                      {/* Main Full-Resolution Lightbox Image (loaded on demand in fullscreen) */}
                       <img
-                        src={current.medium || current.full}
-                        srcSet={
-                          current.medium !== current.full
-                            ? `${current.thumb} 320w, ${current.medium} 768w, ${current.full} 1400w`
-                            : `${current.thumb} 320w, ${current.full} 1400w`
-                        }
-                        sizes="(max-width: 640px) 94vw, (max-width: 1024px) 75vw, 900px"
+                        src={current.full || current.medium}
                         alt={current.title}
                         loading="eager"
                         decoding="async"
-                        onLoad={() => setIsFullImageLoaded(true)}
+                        onLoad={() => setLoadedFrameKey(currentFrameKey)}
                         onError={(e) => {
                           const target = e.currentTarget;
-                          if (target.src !== current.full) {
-                            target.src = current.full;
+                          const step = target.dataset.fallbackStep;
+                          if (!step && current.medium && target.getAttribute("src") !== current.medium) {
+                            target.dataset.fallbackStep = "medium";
+                            target.src = current.medium;
+                          } else if (step !== "thumb" && current.thumb && target.getAttribute("src") !== current.thumb) {
+                            target.dataset.fallbackStep = "thumb";
+                            target.src = current.thumb;
                           }
                         }}
                         className={`max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-opacity duration-300 ease-out ${
@@ -680,11 +711,7 @@ export default function EditorialGallery({
                         type="button"
                         aria-label={`View photo ${idx + 1}: ${img.title}`}
                         aria-current={isActive ? "true" : undefined}
-                        onClick={() => {
-                          setPrevIndex(currentIndex);
-                          setDirection(idx > currentIndex ? "next" : "prev");
-                          setCurrentIndex(idx);
-                        }}
+                        onClick={() => selectIndex(idx)}
                         className={`relative flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden border transition-all cursor-pointer ${
                           isActive
                             ? "border-indigo-400 ring-2 ring-indigo-400 scale-105 sm:scale-110"
@@ -695,7 +722,11 @@ export default function EditorialGallery({
                           src={img.thumb || img.medium || img.full}
                           alt={img.title}
                           className="w-full h-full object-cover"
-                          loading={idx < 6 ? "eager" : "lazy"}
+                          loading={
+                            idx === currentIndex || idx === (currentIndex + 1) % total
+                              ? "eager"
+                              : "lazy"
+                          }
                           decoding="async"
                           onError={(e) => handleThumbnailError(e, img)}
                         />

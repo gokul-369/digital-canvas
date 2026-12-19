@@ -9,6 +9,7 @@ import {
   HiOutlineBolt,
 } from "react-icons/hi2";
 import { SiGreensock, SiDrizzle, SiGooglegemini } from "react-icons/si";
+import ollamaIcon from "../../assets/ollama.svg";
 
 interface LogoDef {
   url?: string;
@@ -47,7 +48,7 @@ function resolveLogo(name: string): LogoDef {
   }
   if (key.includes("ollama")) {
     return {
-      url: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/ollama.svg",
+      url: ollamaIcon,
       invertDark: true,
     };
   }

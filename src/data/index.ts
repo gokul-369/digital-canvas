@@ -12,7 +12,20 @@ import type {
   roleModels,
 } from "../types";
 
-import { getImageSet } from "../utils/getImageSrc";
+import { getFullImageUrl, getImageSet } from "../utils/getImageSrc";
+import expressIcon from "../assets/express.svg";
+import mcpIcon from "../assets/mcp.svg";
+import ollamaIcon from "../assets/ollama.svg";
+import huggingfaceIcon from "../assets/huggingface.svg";
+import lavanyaImg from "../assets/lavanya.png";
+import steephenImg from "../assets/steephen.png";
+import akImg from "../assets/Ak.png";
+import jobsAvatar from "../assets/avatar/jobs.webp";
+import cristianoAvatar from "../assets/avatar/cristiano.webp";
+import bruceleeAvatar from "../assets/avatar/brucelee.webp";
+import mckinonAvatar from "../assets/avatar/mckinon.webp";
+import lewisAvatar from "../assets/avatar/lewis.webp";
+import nolanAvatar from "../assets/avatar/nolan.webp";
 
 import {
   HiOutlineUsers,
@@ -308,8 +321,7 @@ export const skills: skill[][] = [
     },
     {
       name: "Express",
-      imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/express.svg",
+      imagePath: expressIcon,
     },
     {
       name: "SignalR",
@@ -332,18 +344,15 @@ export const skills: skill[][] = [
     },
     {
       name: "MCP",
-      imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/mcp.svg",
+      imagePath: mcpIcon,
     },
     {
       name: "Ollama",
-      imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/ollama.svg",
+      imagePath: ollamaIcon,
     },
     {
       name: "Hugging Face",
-      imagePath:
-        "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/huggingface.svg",
+      imagePath: huggingfaceIcon,
     },
     {
       name: "Linux",
@@ -414,8 +423,7 @@ export const testimonials: testimonial[] = [
     company: "Inovyne",
     testimonial:
       "I worked with Gokul and what stood out immediately was his genuine passion for coding. He enjoys digging into problems, understanding how things work, and finding clean solutions rather than just getting something to “work.” He’s reliable, easy to collaborate with, and takes real ownership of his work. Any team that values curiosity and solid engineering would benefit from having him.",
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/lavanya.png",
+    image: lavanyaImg,
   },
   {
     name: "Nabeel Ahmed",
@@ -440,8 +448,7 @@ export const testimonials: testimonial[] = [
     company: "TCS",
     testimonial:
       "I had the opportunity to work closely with Gokul on our project, and his front-end expertise consistently stood out. He has a strong eye for detail and a deep understanding of building responsive, user-friendly interfaces. What impressed me most was his ability to translate complex backend requirements into clean, intuitive UI experiences. He is highly collaborative, proactive in communication, and always focused on performance and maintainability. Any team would benefit from his technical skill, ownership mindset, and commitment to delivering high-quality work.",
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/steephen.png",
+    image: steephenImg,
   },
   {
     name: "Ajay Karthick",
@@ -450,8 +457,7 @@ export const testimonials: testimonial[] = [
     company: "Agilysis",
     testimonial:
       "I’ve had the pleasure of working with him and can confidently say he is both highly professional and genuinely easy to collaborate with. He approaches every project with a strong sense of responsibility and consistently delivers quality work. What stands out most is his open-minded attitude, he welcomes feedback. He works collaboratively and communicates clearly.",
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/Ak.png",
+    image: akImg,
   },
 ];
 
@@ -540,173 +546,173 @@ export const awards: achievement[] = [
 
 export const album: Album[] = [
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image13.webp",
+    img: getFullImageUrl("image13.webp"),
     title: "Perch",
     description: "A broken tree, two small witnesses",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image21.webp",
+    img: getFullImageUrl("image21.webp"),
     title: "Skydance",
     description: "Scattered birds, turning the chaos into  skydance",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image12.webp",
+    img: getFullImageUrl("image12.webp"),
     title: "P(J)oker",
     description: "Need to hear a joke ?",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image34.webp",
+    img: getFullImageUrl("image34.webp"),
     title: "Big Bucket",
     description:
       "Glass stacked in circles, pretending it’s its own little planet",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image23.webp",
+    img: getFullImageUrl("image23.webp"),
     title: "Heart's game",
     description: "one simple heart stealing the frame.",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image22.webp",
+    img: getFullImageUrl("image22.webp"),
     title: "Bird's watch",
     description: "A tiny lookout post for one very patient bird",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image1.webp",
+    img: getFullImageUrl("image1.webp"),
     title: "Golden hour",
     description: "Sunsets and shilloutes",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image2.webp",
+    img: getFullImageUrl("image2.webp"),
     title: "Purple",
     description: "Aubergine and purple",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image3.webp",
+    img: getFullImageUrl("image3.webp"),
     title: "Concrete Grid",
     description: "Symmetric pattern and concrete chambers",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image6.webp",
+    img: getFullImageUrl("image6.webp"),
     title: "Floodlights",
     description: "Steel and bulbs, staring back at the clouds",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image15.webp",
+    img: getFullImageUrl("image15.webp"),
     title: "Mailboxes",
     description: "Letters and numbers pretending to sort out our mess",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image5.webp",
+    img: getFullImageUrl("image5.webp"),
     title: "Clippings",
     description: "Color coded clips, hanging out to dry",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image32.webp",
+    img: getFullImageUrl("image32.webp"),
     title: "Framed quiet",
     description:
       "Rust, grills, and a frame that’s seen more seasons than views",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image33.webp",
+    img: getFullImageUrl("image33.webp"),
     title: "The Yellow Wall",
     description: "Yellow noise, blue pause, boxed into a perfect little frame",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image9.webp",
+    img: getFullImageUrl("image9.webp"),
     title: "Valley",
     description: "Hills exhaling under a sky that can’t make up its mind",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image17.webp",
+    img: getFullImageUrl("image17.webp"),
     title: "Loose change",
     description: "Coins and notes, quietly keeping score in a corner drawer",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image18.webp",
+    img: getFullImageUrl("image18.webp"),
     title: "Fireflies",
     description: "Lights on the water, like fireflies that forgot to flicker",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image19.webp",
+    img: getFullImageUrl("image19.webp"),
     title: "Boundaries",
     description:
       "One box for roots, one for ripeness, a neat border in between",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image20.webp",
+    img: getFullImageUrl("image20.webp"),
     title: "The Blue house",
     description:
       "One blue house trying a little harder than the rest of the street",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image24.webp",
+    img: getFullImageUrl("image24.webp"),
     title: "Old Stories",
     description:
       "Faded white, red doors, and a hallway full of leftover echoes",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image26.webp",
+    img: getFullImageUrl("image26.webp"),
     title: "Entropy",
     description: "Order on paper, entropy in motion between stations",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image28.webp",
+    img: getFullImageUrl("image28.webp"),
     title: "Stacked",
     description: "Color coded crates playing Tetris in the back of reality.",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image31.webp",
+    img: getFullImageUrl("image31.webp"),
     title: "White town",
     description: "A small square of shade in a sunburnt wall",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image29.webp",
+    img: getFullImageUrl("image29.webp"),
     title: "Red Threshold",
     description: "Weathered wood, and a threshold that’s seen it all",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image4.webp",
+    img: getFullImageUrl("image4.webp"),
     title: "Borrowed light",
     orientation: "portrait",
     description: "A small flame holding back the dark",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image7.webp",
+    img: getFullImageUrl("image7.webp"),
     title: "Sky on fire",
     orientation: "portrait",
     description: "The sky pretending it’s a canvas for once”",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image8.webp",
+    img: getFullImageUrl("image8.webp"),
     title: "Gradient",
     orientation: "portrait",
     description: "who needs CSS for graidents",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image11.webp",
+    img: getFullImageUrl("image11.webp"),
     title: "Jet smoke",
     orientation: "portrait",
     description: "Cyan skies and Jet smokes",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image16.webp",
+    img: getFullImageUrl("image16.webp"),
     title: "Neon blocks",
     orientation: "portrait",
     description: "Geometry dressed up in blue and orange for the night shift",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image25.webp",
+    img: getFullImageUrl("image25.webp"),
     title: "Symmetry",
     orientation: "portrait",
     description: "One person and a mirrored corridor",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image27.webp",
+    img: getFullImageUrl("image27.webp"),
     title: "Blue tunnel",
     orientation: "portrait",
     description:
@@ -714,27 +720,27 @@ export const album: Album[] = [
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image30.webp",
+    img: getFullImageUrl("image30.webp"),
     title: "Door 89",
     orientation: "portrait",
     description: "Dressed in white and accidental blue",
   },
 
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image35.webp",
+    img: getFullImageUrl("image35.webp"),
     title: "Sanctum Sanctorum",
     orientation: "portrait",
     description:
       "A tower of gods and colors, rising like a crown above the street",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image36.webp",
+    img: getFullImageUrl("image36.webp"),
     title: "Cyan Facade",
     orientation: "portrait",
     description: "Weathered blue, small lock louder than the street",
   },
   {
-    img: "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/full/image37.webp",
+    img: getFullImageUrl("image37.webp"),
     title: "Victorian Hall",
     description: "Ornate stone holding court under restless clouds",
     orientation: "portrait",
@@ -753,42 +759,36 @@ export const roleModelsData: roleModels[] = [
     name: "Steve Jobs",
     title: "Design thinking & minimalism",
     description: `While others chased features, he focused on solving real user problems. His obsession with simplicity and design shaped the modern Apple experience.`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/jobs.webp",
+    image: jobsAvatar,
   },
   {
     name: "Cristiano Ronaldo",
     title: "Relentless under pressure",
     description: `Counted out time and again, yet he responds with performance. When the moment demands belief, he delivers.`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/cristiano.webp",
+    image: cristianoAvatar,
   },
   {
     name: "Bruce Lee",
     title: "Mastery through discipline",
     description: `Relentless focus. Constant refinement. His philosophy of “be like water” teaches adaptability without losing strength.`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/brucelee.webp",
+    image: bruceleeAvatar,
   },
   {
     name: "Peter McKinnon",
     title: "Story-driven creativity",
     description: `Believes that an image without story is just noise. Creates not for algorithms, but for emotion and narrative. I owe one to him for inspiring me to shoot`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/mckinon.webp",
+    image: mckinonAvatar,
   },
   {
     name: "Lewis Hamilton",
     title: "Elite composure",
     description: `Pressure reveals character. Precision sustains dominance. He taught me that losing with composure can demand more strength than winning.`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/lewis.webp",
+    image: lewisAvatar,
   },
   {
     name: "Christopher Nolan",
     title: "Structured creativity at scale",
     description: `Often known for complexity and grandeur, yet at the heart of his films are human emotions like love, loyalty, betrayal. He uses scale not to impress, but to intensify feeling. That is mastery.`,
-    image:
-      "https://cdn.jsdelivr.net/gh/gokul-369/digital-canvas/src/assets/avatar/nolan.webp",
+    image: nolanAvatar,
   },
 ];
