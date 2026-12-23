@@ -2,6 +2,7 @@ import vigilensImg from "../assets/projects/vigilens.png";
 import ociImg from "../assets/projects/oci.png";
 import portfolioImg from "../assets/projects/portfolio.png";
 import aiGatewayImg from "../assets/projects/ai-gateway.png";
+import flowForgeImg from "../assets/projects/flow-forge.jpg";
 
 export interface ProjectItem {
   id: string;
@@ -11,6 +12,7 @@ export interface ProjectItem {
   domainUrl: string;
   liveUrl: string;
   githubUrl?: string;
+  status?: "live" | "in-progress";
   isPrivate: boolean;
   repoAccessNote: string;
   description: string;
@@ -186,5 +188,44 @@ export const projectsList: ProjectItem[] = [
     accentColor: "#6366f1", // Indigo
     accentRgb: "99, 102, 241",
     badge: "04 · AI INFRASTRUCTURE",
+  },
+  {
+    id: "flow-forge",
+    title: "FlowForge",
+    tagline: "AI Agent Crafter & Visual DAG Workflow Studio",
+    category: "AI Workflow & Agent Studio",
+    domainUrl: "flowforge · building",
+    liveUrl: "",
+    status: "in-progress",
+    isPrivate: true,
+    repoAccessNote: "Currently under active development. Live deployment coming soon.",
+    previewImage: flowForgeImg,
+    description:
+      "An interactive visual studio for crafting tool-augmented AI agents and orchestrating multi-agent DAG workflows. Combines a React Flow node canvas, real-time SSE execution streaming, a template marketplace, and AI Gateway integration into one developer workspace.",
+    architectureHighlights: [
+      {
+        title: "Visual DAG Workflow Engine",
+        description: "Node-based React Flow canvas with graph validation, conditional routing, and a real-time server-side DAG runner streaming execution events over SSE.",
+      },
+      {
+        title: "Agent Studio & Tool Runtime",
+        description: "Build custom tool-augmented agents backed by the shared AI Gateway, including automated GitHub code review tools and encrypted connector credentials.",
+      },
+      {
+        title: "Marketplace & Redux Toolkit Caching",
+        description: "Paginated workflow template marketplace with infinite scrolling, smart Redux Toolkit cache invalidation, and OAuth SSO profile syncing.",
+      },
+    ],
+    stack: ["Next.js", "React 19", "TypeScript", "TailwindCSS", "Redux Toolkit", "Prisma", "PostgreSQL", "Zod"],
+    metrics: [
+      { label: "Status", value: "Active Development" },
+      { label: "Canvas Engine", value: "React Flow (DAG)" },
+      { label: "Streaming", value: "Live SSE Events" },
+      { label: "Database", value: "PostgreSQL / Prisma" },
+      { label: "Codebase Access", value: "Closed Source / Private" },
+    ],
+    accentColor: "#f59e0b", // Amber (In Progress)
+    accentRgb: "245, 158, 11",
+    badge: "05 · CURRENTLY BUILDING",
   },
 ];

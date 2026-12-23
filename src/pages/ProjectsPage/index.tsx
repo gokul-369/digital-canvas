@@ -98,6 +98,12 @@ const ProjectsPage: FC = () => {
     ) {
       return <HiOutlineSparkles className="w-4 h-4 text-emerald-400" />;
     }
+    if (
+      category.toLowerCase().includes("workflow") ||
+      category.toLowerCase().includes("agent")
+    ) {
+      return <HiOutlineSparkles className="w-4 h-4 text-indigo-400" />;
+    }
     return <HiOutlineServer className="w-4 h-4 text-purple-400" />;
   };
 
@@ -187,7 +193,11 @@ const ProjectsPage: FC = () => {
             project={selectedProject}
             direction={direction}
             theme={theme}
-            onOpenLive={() => window.open(selectedProject.liveUrl, "_blank")}
+            onOpenLive={
+              selectedProject.liveUrl
+                ? () => window.open(selectedProject.liveUrl, "_blank")
+                : undefined
+            }
             onNext={handleNext}
             onPrev={handlePrev}
           />
@@ -234,15 +244,22 @@ const ProjectsPage: FC = () => {
                     </h2>
                   </div>
 
-                  <a
-                    href={selectedProject.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-xs font-semibold px-3 py-1.5 rounded-full border border-sky-400/40 bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{selectedProject.domainUrl}</span>
-                    <FiExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {selectedProject.liveUrl ? (
+                    <a
+                      href={selectedProject.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-xs font-semibold px-3 py-1.5 rounded-full border border-sky-400/40 bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{selectedProject.domainUrl}</span>
+                      <FiExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <span className="font-mono text-xs font-bold px-3 py-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                      <span>IN PROGRESS</span>
+                    </span>
+                  )}
                 </div>
 
                 <p className="font-caveat text-xl text-sky-600 dark:text-sky-400 -mt-2">
@@ -306,10 +323,17 @@ const ProjectsPage: FC = () => {
                       <span className="font-mono text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 font-semibold">
                         // DEPLOYMENT SPECS
                       </span>
-                      <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-500">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        VERIFIED LIVE
-                      </span>
+                      {selectedProject.status === "in-progress" ? (
+                        <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-500">
+                          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                          CURRENTLY BUILDING
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-500">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                          VERIFIED LIVE
+                        </span>
+                      )}
                     </div>
 
                     <div className="space-y-3 mt-4">
@@ -341,15 +365,22 @@ const ProjectsPage: FC = () => {
 
                   {/* Action Launch Buttons */}
                   <div className="mt-8 flex flex-col gap-3">
-                    <a
-                      href={selectedProject.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full px-4 py-3.5 rounded-2xl font-mono text-xs font-bold tracking-wide text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-lg hover:shadow-[0_0_25px_rgba(56,189,248,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span className="truncate">OPEN {selectedProject.title.toUpperCase()}</span>
-                      <FiExternalLink className="w-4 h-4 shrink-0" />
-                    </a>
+                    {selectedProject.liveUrl ? (
+                      <a
+                        href={selectedProject.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full px-4 py-3.5 rounded-2xl font-mono text-xs font-bold tracking-wide text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-lg hover:shadow-[0_0_25px_rgba(56,189,248,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span className="truncate">OPEN {selectedProject.title.toUpperCase()}</span>
+                        <FiExternalLink className="w-4 h-4 shrink-0" />
+                      </a>
+                    ) : (
+                      <div className="w-full px-4 py-3.5 rounded-2xl font-mono text-xs font-bold tracking-wide text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-400/30 flex items-center justify-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                        <span className="truncate">IN DEVELOPMENT · COMING SOON</span>
+                      </div>
+                    )}
 
                     {selectedProject.isPrivate ? (
                       <div className="w-full py-3 px-4 rounded-2xl font-mono text-xs border border-slate-200/80 dark:border-white/10 bg-slate-100/70 dark:bg-white/[0.02] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">

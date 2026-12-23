@@ -76,6 +76,15 @@ function resolveLogo(name: string): LogoDef {
   if (key.includes("bash")) {
     return { url: `${DEVICON}/bash/bash-original.svg`, invertDark: true };
   }
+  if (key.includes("prisma")) {
+    return { url: `${DEVICON}/prisma/prisma-original.svg`, invertDark: true };
+  }
+  if (key.includes("redux")) {
+    return { url: `${DEVICON}/redux/redux-original.svg` };
+  }
+  if (key.includes("zod")) {
+    return { url: "https://cdn.simpleicons.org/zod/3E67B1" };
+  }
   if (key.includes("react")) {
     return { url: `${DEVICON}/react/react-original.svg` };
   }
@@ -89,7 +98,10 @@ function resolveLogo(name: string): LogoDef {
     return { url: `${DEVICON}/vercel/vercel-original.svg`, invertDark: true };
   }
   if (key.includes("dokploy")) {
-    return { icon: "dokploy" };
+    if (key.includes("building") || key.includes("progress") || key.includes("active")) {
+    return { icon: "clock" };
+  }
+  return { icon: "dokploy" };
   }
   if (key.includes("gsap")) {
     return { icon: "gsap" };
@@ -115,6 +127,9 @@ function resolveLogo(name: string): LogoDef {
   }
   if (key.includes("public") || key.includes("open source")) {
     return { icon: "opensource" };
+  }
+  if (key.includes("building") || key.includes("progress") || key.includes("active")) {
+    return { icon: "clock" };
   }
   return { icon: "dokploy" };
 }

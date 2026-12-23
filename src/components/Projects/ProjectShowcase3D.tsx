@@ -47,7 +47,6 @@ const slideVariants: Variants = {
 export const ProjectShowcase3D: FC<ProjectShowcase3DProps> = memo(({
   project,
   direction = "next",
-  theme: _theme = "dark",
   className = "",
   onOpenLive,
   onNext,
@@ -152,37 +151,62 @@ export const ProjectShowcase3D: FC<ProjectShowcase3DProps> = memo(({
           </div>
 
           {/* Centered clean address bar */}
-          <a
-            href={project.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`https://${project.domainUrl}`}
-            onClick={(e) => e.stopPropagation()}
-            className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl border border-slate-300/70 dark:border-white/10 bg-white/80 dark:bg-black/40 text-slate-700 dark:text-slate-300 font-mono text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 sm:gap-2 hover:border-sky-400 hover:text-sky-500 transition-colors shadow-sm cursor-pointer min-w-0 max-w-[175px] sm:max-w-none"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="truncate">https://{project.domainUrl}</span>
-            <span className="text-[10px] sm:text-[11px] text-sky-500 shrink-0">↗</span>
-          </a>
+          {project.liveUrl ? (
+            <a
+              href={project.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`https://${project.domainUrl}`}
+              onClick={(e) => e.stopPropagation()}
+              className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl border border-slate-300/70 dark:border-white/10 bg-white/80 dark:bg-black/40 text-slate-700 dark:text-slate-300 font-mono text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 sm:gap-2 hover:border-sky-400 hover:text-sky-500 transition-colors shadow-sm cursor-pointer min-w-0 max-w-[175px] sm:max-w-none"
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full animate-pulse shrink-0 ${
+                  project.status === "in-progress" ? "bg-amber-500" : "bg-emerald-500"
+                }`}
+              />
+              <span className="truncate">https://{project.domainUrl}</span>
+              <span className="text-[10px] sm:text-[11px] text-sky-500 shrink-0">↗</span>
+            </a>
+          ) : (
+            <div className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-[200px] sm:max-w-none">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+              <span className="truncate">{project.domainUrl}</span>
+            </div>
+          )}
 
           {/* Direct quick action */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenLive?.();
-            }}
-            className="font-mono text-[10px] sm:text-[11px] font-semibold text-sky-500 hover:text-sky-400 flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <span>VISIT</span>
-            <span>↗</span>
-          </button>
+          {project.liveUrl ? (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenLive?.();
+              }}
+              className="font-mono text-[10px] sm:text-[11px] font-semibold text-sky-500 hover:text-sky-400 flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span>VISIT</span>
+              <span>↗</span>
+            </button>
+          ) : (
+            <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
+              IN PROGRESS
+            </span>
+          )}
         </div>
 
         {/* 16:10 Thumbnail Carousel Viewport with Continuous Sliding Animation */}
         <div
-          onClick={onOpenLive}
-          className="relative w-full aspect-[16/10] overflow-hidden bg-slate-950 flex items-center justify-center"
+          onClick={project.liveUrl ? onOpenLive : undefined}
+          className={`relative w-full aspect-[16/10] overflow-hidden bg-slate-950 flex items-center justify-center ${
+            project.liveUrl ? "cursor-pointer" : "cursor-default"
+          }`}
         >
+          {project.status === "in-progress" && (
+            <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 font-mono text-[10px] font-bold uppercase tracking-wider shadow-lg">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <span>Currently Building</span>
+            </div>
+          )}
           <AnimatePresence initial={false} custom={direction} mode="popLayout">
             <motion.div
               key={project.id}
