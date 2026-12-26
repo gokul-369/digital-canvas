@@ -551,6 +551,12 @@ export const album: Album[] = [
     description: "A broken tree, two small witnesses",
   },
   {
+    img: getFullImageUrl("image38.webp"),
+    title: "Stone Steps",
+    description: "Weathered hands, gold studs, and stories carved along temple stone",
+    orientation: "portrait",
+  },
+  {
     img: getFullImageUrl("image21.webp"),
     title: "Skydance",
     description: "Scattered birds, turning the chaos into  skydance",
